@@ -1,0 +1,6 @@
+{
+ "profiles": [
+  {"id": "default", "name": "Default", "splits": ""}
+ ],
+ "active": "default"
+}
