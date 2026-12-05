@@ -1,0 +1,280 @@
+{
+ "stations": [
+  {
+   "callsign": "IRFD_CTR",
+   "frequency": "124.850",
+   "name": "Rockford Center"
+  },
+  {
+   "callsign": "IRFD_APP",
+   "frequency": "120.400",
+   "name": "Rockford Approach"
+  },
+  {
+   "callsign": "IRFD_DEP",
+   "frequency": "120.425",
+   "name": "Rockford Departures"
+  },
+  {
+   "callsign": "IRFD_TWR",
+   "frequency": "121.000",
+   "name": "Rockford Tower"
+  },
+  {
+   "callsign": "IRFD_GND",
+   "frequency": "118.100",
+   "name": "Rockford Ground"
+  },
+  {
+   "callsign": "IRFD_DEL",
+   "frequency": "119.250",
+   "name": "Rockford Delivery"
+  },
+  {
+   "callsign": "IMLR_APP",
+   "frequency": "125.650",
+   "name": "Mellor Approach"
+  },
+  {
+   "callsign": "IMLR_TWR",
+   "frequency": "133.850",
+   "name": "Mellor Tower"
+  },
+  {
+   "callsign": "IMLR_GND",
+   "frequency": "121.920",
+   "name": "Mellor Ground"
+  },
+  {
+   "callsign": "IMLR_DEL",
+   "frequency": "121.925",
+   "name": "Mellor Delivery"
+  },
+  {
+   "callsign": "IGAR_TWR",
+   "frequency": "125.600",
+   "name": "Garry Tower"
+  },
+  {
+   "callsign": "IBLT_TWR",
+   "frequency": "120.250",
+   "name": "Boltic Tower"
+  },
+  {
+   "callsign": "ITKO_CTR",
+   "frequency": "132.300",
+   "name": "Tokyo Center"
+  },
+  {
+   "callsign": "ITKO_APP",
+   "frequency": "118.225",
+   "name": "Tokyo Approach"
+  },
+  {
+   "callsign": "ITKO_DEP",
+   "frequency": "118.230",
+   "name": "Tokyo Departures"
+  },
+  {
+   "callsign": "ITKO_TWR",
+   "frequency": "119.100",
+   "name": "Tokyo Tower"
+  },
+  {
+   "callsign": "ITKO_GND",
+   "frequency": "118.800",
+   "name": "Tokyo Ground"
+  },
+  {
+   "callsign": "ITKO_DEL",
+   "frequency": "121.825",
+   "name": "Tokyo Delivery"
+  },
+  {
+   "callsign": "IDCS_TWR",
+   "frequency": "118.250",
+   "name": "Saba Tower"
+  },
+  {
+   "callsign": "IBRD_TWR",
+   "frequency": "118.350",
+   "name": "Bird Tower"
+  },
+  {
+   "callsign": "IPPH_CTR",
+   "frequency": "135.250",
+   "name": "Perth Center"
+  },
+  {
+   "callsign": "IPPH_APP",
+   "frequency": "127.440",
+   "name": "Perth Arrivals"
+  },
+  {
+   "callsign": "IPPH_TWR",
+   "frequency": "127.400",
+   "name": "Perth Tower"
+  },
+  {
+   "callsign": "IPPH_GND",
+   "frequency": "121.700",
+   "name": "Perth Ground"
+  },
+  {
+   "callsign": "IPPH_DEL",
+   "frequency": "118.850",
+   "name": "Perth Delivery"
+  },
+  {
+   "callsign": "ILKL_TWR",
+   "frequency": "120.150",
+   "name": "Lukla Tower"
+  },
+  {
+   "callsign": "IGRV_CTR",
+   "frequency": "126.750",
+   "name": "Grindavik Center"
+  },
+  {
+   "callsign": "IKFL_APP",
+   "frequency": "119.300",
+   "name": "Keflavik Approach"
+  },
+  {
+   "callsign": "IKFL_TWR",
+   "frequency": "121.750",
+   "name": "Keflavik Tower"
+  },
+  {
+   "callsign": "IKFL_GND",
+   "frequency": "118.300",
+   "name": "Keflavik Ground"
+  },
+  {
+   "callsign": "IKFL_DEL",
+   "frequency": "121.300",
+   "name": "Keflavik Delivery"
+  },
+  {
+   "callsign": "ITEY_TWR",
+   "frequency": "119.425",
+   "name": "Pingyeri Tower"
+  },
+  {
+   "callsign": "ILAR_CTR",
+   "frequency": "126.300",
+   "name": "Cyprus Center"
+  },
+  {
+   "callsign": "ILAR_APP",
+   "frequency": "119.425",
+   "name": "Larnaca Approach"
+  },
+  {
+   "callsign": "ILAR_TWR",
+   "frequency": "121.200",
+   "name": "Larnaca Tower"
+  },
+  {
+   "callsign": "ILAR_GND",
+   "frequency": "119.400",
+   "name": "Larnaca Ground"
+  },
+  {
+   "callsign": "IIAB_TWR",
+   "frequency": "127.250",
+   "name": "Mcconnell Tower"
+  },
+  {
+   "callsign": "IPAP_TWR",
+   "frequency": "119.900",
+   "name": "Paphos Tower"
+  },
+  {
+   "callsign": "IBAR_TWR",
+   "frequency": "118.750",
+   "name": "Barra Tower"
+  },
+  {
+   "callsign": "IHEN_TWR",
+   "frequency": "130.250",
+   "name": "Henstridge Tower"
+  },
+  {
+   "callsign": "IZOL_CTR",
+   "frequency": "125.650",
+   "name": "Izolirani Center"
+  },
+  {
+   "callsign": "IZOL_TWR",
+   "frequency": "118.700",
+   "name": "Izolirani Tower"
+  },
+  {
+   "callsign": "IZOL_GND",
+   "frequency": "118.900",
+   "name": "Izolirani Ground"
+  },
+  {
+   "callsign": "IZOL_DEL",
+   "frequency": "123.000",
+   "name": "Izoliranii Delivery"
+  },
+  {
+   "callsign": "IJAF_TWR",
+   "frequency": "121.100",
+   "name": "Al Najaf Tower"
+  },
+  {
+   "callsign": "ISCM_TWR",
+   "frequency": "119.300",
+   "name": "Scrampton Tower"
+  },
+  {
+   "callsign": "ISAU_CTR",
+   "frequency": "127.825",
+   "name": "Sauthemptona Center"
+  },
+  {
+   "callsign": "ISAU_TWR",
+   "frequency": "118.200",
+   "name": "Sauthemptona Tower"
+  },
+  {
+   "callsign": "ISAU_GND",
+   "frequency": "130.880",
+   "name": "Sauthemptona Ground"
+  },
+  {
+   "callsign": "IBTH_CTR",
+   "frequency": "128.600",
+   "name": "Barths Center"
+  },
+  {
+   "callsign": "IBTH_TWR",
+   "frequency": "118.700",
+   "name": "Barths Tower"
+  },
+  {
+   "callsign": "ISKP_CTR",
+   "frequency": "136.480",
+   "name": "Skopelos Center"
+  },
+  {
+   "callsign": "ISKP_TWR",
+   "frequency": "134.520",
+   "name": "Skopelos Tower"
+  },
+  {
+   "callsign": "USS_TWR",
+   "frequency": "127.500",
+   "name": "Carrier Tower"
+  },
+  {
+   "callsign": "HMS_TWR",
+   "frequency": "120.500",
+   "name": "Carrier Tower"
+  }
+ ],
+ "unicom_frequency": "122.800"
+}

@@ -1,0 +1,57 @@
+from tools.import_autoatc import (
+    convert_airports,
+    convert_sectors,
+    convert_stations,
+    parse_js_export,
+)
+
+
+def test_parse_js_export_strips_header_and_export():
+    text = '// comment\n// more\nexport default {\n "a": [1, 2]\n};\n'
+    assert parse_js_export(text) == {"a": [1, 2]}
+
+
+def test_convert_sectors_splits_fir_tma_and_alternates():
+    spy = {"areas": [
+        {"name": "IRFD FIR", "kind": "FIR", "points": [[0, 0], [48, 0], [48, 24]]},
+        {"name": "IBTH FIR2", "kind": "FIR", "points": [[0, 0], [24, 0], [24, 24]]},
+        {"name": "IRFD TMA", "kind": "TMA", "points": [[24, 24], [48, 24], [48, 48]]},
+    ]}
+    out = convert_sectors(spy)
+    assert out["firs"] == [{"id": "IRFD", "points": [[0.0, 0.0], [2.0, 0.0], [2.0, 1.0]]}]
+    assert out["tmas"] == [{"id": "IRFD", "points": [[1.0, 1.0], [2.0, 1.0], [2.0, 2.0]]}]
+    assert out["alternate_firs"] == [{"id": "IBTH", "name": "IBTH FIR2", "points": [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]]}]
+
+
+def test_convert_airports_uses_grid_nm_and_chart_runways():
+    spy = {"airports": [{"icao": "IRFD", "name": "Rockford", "x": 48.0, "y": 72.0}]}
+    charts = {"IRFD": {"name": "Greater Rockford", "runways": [
+        {"designator": "7L", "heading": "067°"}, {"designator": "25R", "heading": "247°"}]}}
+    out = convert_airports(spy, charts)
+    assert out == [{
+        "icao": "IRFD", "name": "Greater Rockford", "x": 2.0, "y": 3.0,
+        "runways": [{"designator": "7L", "heading": 67}, {"designator": "25R", "heading": 247}],
+    }]
+
+
+def test_convert_airports_keeps_chart_only_airports_out_and_spy_only_in():
+    spy = {"airports": [{"icao": "SHV", "name": "Shv", "x": 24.0, "y": 24.0}]}
+    out = convert_airports(spy, {"IXXX": {"name": "Nowhere", "runways": []}})
+    assert out == [{"icao": "SHV", "name": "Shv", "x": 1.0, "y": 1.0, "runways": []}]
+
+
+def test_convert_stations_maps_positions_and_centres():
+    freqs = [
+        {"station": "IRCC", "frequency": "124.850", "callsign": "Rockford Center"},
+        {"station": "IRFD APP", "frequency": "120.400", "callsign": "Rockford Approach"},
+        {"station": "IRFD DEL", "frequency": "119.250", "callsign": "Rockford Delivery"},
+        {"station": "ISAU APRON", "frequency": "130.885", "callsign": "Sauthemptona Apron"},
+        {"station": "Shanwick OCC", "frequency": "127.650", "callsign": "Shanwick Oceanic"},
+    ]
+    out = convert_stations(freqs)
+    assert out["stations"] == [
+        {"callsign": "IRFD_CTR", "frequency": "124.850", "name": "Rockford Center"},
+        {"callsign": "IRFD_APP", "frequency": "120.400", "name": "Rockford Approach"},
+        {"callsign": "IRFD_DEL", "frequency": "119.250", "name": "Rockford Delivery"},
+    ]
+    assert out["unicom_frequency"] == "122.800"

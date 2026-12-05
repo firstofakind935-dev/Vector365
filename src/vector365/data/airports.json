@@ -1,0 +1,377 @@
+[
+ {
+  "icao": "IRFD",
+  "name": "Greater Rockford",
+  "x": 20.7875,
+  "y": 21.2125,
+  "runways": [
+   {
+    "designator": "25C",
+    "heading": 247
+   },
+   {
+    "designator": "25R",
+    "heading": 247
+   },
+   {
+    "designator": "25L",
+    "heading": 247
+   },
+   {
+    "designator": "7L",
+    "heading": 67
+   },
+   {
+    "designator": "7C",
+    "heading": 67
+   },
+   {
+    "designator": "7R",
+    "heading": 67
+   }
+  ]
+ },
+ {
+  "icao": "IPPH",
+  "name": "Perth Intl.",
+  "x": 27.2333,
+  "y": 8.475,
+  "runways": [
+   {
+    "designator": "29",
+    "heading": 291
+   },
+   {
+    "designator": "33",
+    "heading": 331
+   },
+   {
+    "designator": "11",
+    "heading": 111
+   },
+   {
+    "designator": "15",
+    "heading": 151
+   }
+  ]
+ },
+ {
+  "icao": "IZOL",
+  "name": "Izolirani Intl.",
+  "x": 35.4375,
+  "y": 15.85,
+  "runways": [
+   {
+    "designator": "10",
+    "heading": 106
+   },
+   {
+    "designator": "28",
+    "heading": 286
+   }
+  ]
+ },
+ {
+  "icao": "ITKO",
+  "name": "Tokyo Intl.",
+  "x": 19.3167,
+  "y": 4.9125,
+  "runways": [
+   {
+    "designator": "2",
+    "heading": 20
+   },
+   {
+    "designator": "20",
+    "heading": 200
+   },
+   {
+    "designator": "31",
+    "heading": 307
+   },
+   {
+    "designator": "13",
+    "heading": 127
+   }
+  ]
+ },
+ {
+  "icao": "ILAR",
+  "name": "Larnaca Intl.",
+  "x": 28.2667,
+  "y": 24.7667,
+  "runways": [
+   {
+    "designator": "6",
+    "heading": 64
+   },
+   {
+    "designator": "24",
+    "heading": 244
+   }
+  ]
+ },
+ {
+  "icao": "IGRV",
+  "name": "Grindavik",
+  "x": 8.4833,
+  "y": 13.8792,
+  "runways": []
+ },
+ {
+  "icao": "IBTH",
+  "name": "Saint Barth\u00e9lemy",
+  "x": 23.5,
+  "y": 13.4042,
+  "runways": [
+   {
+    "designator": "27",
+    "heading": 270
+   },
+   {
+    "designator": "09",
+    "heading": 90
+   }
+  ]
+ },
+ {
+  "icao": "ISAU",
+  "name": "Sauthemptona Airport",
+  "x": 7.55,
+  "y": 23.25,
+  "runways": [
+   {
+    "designator": "8",
+    "heading": 81
+   },
+   {
+    "designator": "26",
+    "heading": 261
+   }
+  ]
+ },
+ {
+  "icao": "IPAP",
+  "name": "Paphos Intl.",
+  "x": 31.4708,
+  "y": 25.3083,
+  "runways": [
+   {
+    "designator": "35",
+    "heading": 354
+   },
+   {
+    "designator": "17",
+    "heading": 174
+   }
+  ]
+ },
+ {
+  "icao": "IMLR",
+  "name": "Mellor Intl.",
+  "x": 15.7417,
+  "y": 19.3208,
+  "runways": [
+   {
+    "designator": "25",
+    "heading": 246
+   },
+   {
+    "designator": "7",
+    "heading": 66
+   }
+  ]
+ },
+ {
+  "icao": "IDCS",
+  "name": "Saba Airport",
+  "x": 20.275,
+  "y": 1.0042,
+  "runways": [
+   {
+    "designator": "25",
+    "heading": 251
+   },
+   {
+    "designator": "7",
+    "heading": 71
+   }
+  ]
+ },
+ {
+  "icao": "IGAR",
+  "name": "Air Base Garry",
+  "x": 16.7167,
+  "y": 22.0667,
+  "runways": [
+   {
+    "designator": "4",
+    "heading": 42
+   },
+   {
+    "designator": "22",
+    "heading": 222
+   }
+  ]
+ },
+ {
+  "icao": "IIAB",
+  "name": "McConnell AFB",
+  "x": 28.7625,
+  "y": 27.2208,
+  "runways": [
+   {
+    "designator": "9L",
+    "heading": 95
+   },
+   {
+    "designator": "9R",
+    "heading": 95
+   },
+   {
+    "designator": "27R",
+    "heading": 275
+   },
+   {
+    "designator": "27L",
+    "heading": 275
+   }
+  ]
+ },
+ {
+  "icao": "ISCM",
+  "name": "RAF Scampton",
+  "x": 32.9,
+  "y": 13.3042,
+  "runways": [
+   {
+    "designator": "13",
+    "heading": 126
+   },
+   {
+    "designator": "31",
+    "heading": 306
+   }
+  ]
+ },
+ {
+  "icao": "IBLT",
+  "name": "Boltic Airfield",
+  "x": 18.2792,
+  "y": 20.1458,
+  "runways": [
+   {
+    "designator": "1",
+    "heading": 14
+   },
+   {
+    "designator": "19",
+    "heading": 194
+   }
+  ]
+ },
+ {
+  "icao": "ILKL",
+  "name": "Lukla Airport",
+  "x": 28.6042,
+  "y": 9.7333,
+  "runways": [
+   {
+    "designator": "9",
+    "heading": 89
+   },
+   {
+    "designator": "27",
+    "heading": 269
+   }
+  ]
+ },
+ {
+  "icao": "ITRN",
+  "name": "Training Centre",
+  "x": 21.0958,
+  "y": 24.1292,
+  "runways": []
+ },
+ {
+  "icao": "IJAF",
+  "name": "Al Najaf",
+  "x": 35.8458,
+  "y": 14.8375,
+  "runways": [
+   {
+    "designator": "7",
+    "heading": 71
+   },
+   {
+    "designator": "25",
+    "heading": 251
+   }
+  ]
+ },
+ {
+  "icao": "IHEN",
+  "name": "Henstridge Airfield",
+  "x": 26.9792,
+  "y": 27.4583,
+  "runways": [
+   {
+    "designator": "35",
+    "heading": 352
+   },
+   {
+    "designator": "17",
+    "heading": 172
+   }
+  ]
+ },
+ {
+  "icao": "IBAR",
+  "name": "Barra Airport",
+  "x": 30.1833,
+  "y": 26.5542,
+  "runways": []
+ },
+ {
+  "icao": "ISKP",
+  "name": "Skopelos Airfield",
+  "x": 29.55,
+  "y": 18.8458,
+  "runways": [
+   {
+    "designator": "23",
+    "heading": 231
+   },
+   {
+    "designator": "5",
+    "heading": 51
+   }
+  ]
+ },
+ {
+  "icao": "SHV",
+  "name": "Sea Haven Seaplane Base",
+  "x": 29.05,
+  "y": 8.375,
+  "runways": [
+   {
+    "designator": "4",
+    "heading": 43
+   }
+  ]
+ },
+ {
+  "icao": "OWO",
+  "name": "Waterloo",
+  "x": 19.6792,
+  "y": 18.8167,
+  "runways": []
+ },
+ {
+  "icao": "TVO",
+  "name": "Tavaro Seabase",
+  "x": 8.7417,
+  "y": 14.5292,
+  "runways": []
+ }
+]
