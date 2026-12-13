@@ -1,5 +1,6 @@
 from tools.import_autoatc import (
     convert_airports,
+    convert_navaids,
     convert_sectors,
     convert_stations,
     parse_js_export,
@@ -53,5 +54,18 @@ def test_convert_stations_maps_positions_and_centres():
         {"callsign": "IRFD_CTR", "frequency": "124.850", "name": "Rockford Center"},
         {"callsign": "IRFD_APP", "frequency": "120.400", "name": "Rockford Approach"},
         {"callsign": "IRFD_DEL", "frequency": "119.250", "name": "Rockford Delivery"},
-    ]
+        {"callsign": "ISAU_APRON", "frequency": "130.885", "name": "Sauthemptona Apron"},
+    ]   # oceanic (Shanwick/Gander) still left out
     assert out["unicom_frequency"] == "122.800"
+
+
+def test_convert_navaids_keeps_waypoints_and_vors_in_grid_nm():
+    spy = {"waypoints": [
+        {"id": "ENDER", "type": "waypoint", "x": 48, "y": 24},
+        {"id": "RFD", "type": "vor", "x": 24, "y": 72},
+        {"id": "ODD", "type": "airport", "x": 0, "y": 0},
+    ]}
+    assert convert_navaids(spy) == [
+        {"id": "ENDER", "type": "waypoint", "x": 2.0, "y": 1.0},
+        {"id": "RFD", "type": "vor", "x": 1.0, "y": 3.0},
+    ]

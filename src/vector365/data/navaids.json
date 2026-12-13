@@ -1,0 +1,1178 @@
+[
+ {
+  "id": "ENDER",
+  "type": "waypoint",
+  "x": 15.5625,
+  "y": 15.2917
+ },
+ {
+  "id": "KENED",
+  "type": "waypoint",
+  "x": 18.2583,
+  "y": 16.175
+ },
+ {
+  "id": "SETHR",
+  "type": "waypoint",
+  "x": 22.9583,
+  "y": 17.375
+ },
+ {
+  "id": "SUNST",
+  "type": "waypoint",
+  "x": 13.8875,
+  "y": 16.6042
+ },
+ {
+  "id": "BUCFA",
+  "type": "waypoint",
+  "x": 15.725,
+  "y": 17.6542
+ },
+ {
+  "id": "KUNAV",
+  "type": "waypoint",
+  "x": 18.275,
+  "y": 17.9083
+ },
+ {
+  "id": "HAWFA",
+  "type": "waypoint",
+  "x": 19.4042,
+  "y": 18.4958
+ },
+ {
+  "id": "QUEEN",
+  "type": "waypoint",
+  "x": 21.0667,
+  "y": 19.625
+ },
+ {
+  "id": "LAVNO",
+  "type": "waypoint",
+  "x": 22.5958,
+  "y": 20.3208
+ },
+ {
+  "id": "ATPEV",
+  "type": "waypoint",
+  "x": 23.5792,
+  "y": 19.9458
+ },
+ {
+  "id": "SAWPE",
+  "type": "waypoint",
+  "x": 13.1542,
+  "y": 18.275
+ },
+ {
+  "id": "ICTAM",
+  "type": "waypoint",
+  "x": 17.6667,
+  "y": 18.7625
+ },
+ {
+  "id": "BEANS",
+  "type": "waypoint",
+  "x": 13.3167,
+  "y": 20.6792
+ },
+ {
+  "id": "LOGAN",
+  "type": "waypoint",
+  "x": 15.5083,
+  "y": 21.1417
+ },
+ {
+  "id": "MOGTA",
+  "type": "waypoint",
+  "x": 18.3083,
+  "y": 21.9833
+ },
+ {
+  "id": "JAMSI",
+  "type": "waypoint",
+  "x": 24.6417,
+  "y": 21.725
+ },
+ {
+  "id": "EXMOR",
+  "type": "waypoint",
+  "x": 15.9042,
+  "y": 22.9833
+ },
+ {
+  "id": "PEPUL",
+  "type": "waypoint",
+  "x": 19.1833,
+  "y": 23.5958
+ },
+ {
+  "id": "GODLU",
+  "type": "waypoint",
+  "x": 22.9458,
+  "y": 23.1625
+ },
+ {
+  "id": "LAZER",
+  "type": "waypoint",
+  "x": 24.4292,
+  "y": 23.7708
+ },
+ {
+  "id": "EMJAY",
+  "type": "waypoint",
+  "x": 17.1958,
+  "y": 25.7458
+ },
+ {
+  "id": "ODOKU",
+  "type": "waypoint",
+  "x": 20.6625,
+  "y": 25.75
+ },
+ {
+  "id": "DEATH",
+  "type": "waypoint",
+  "x": 15.85,
+  "y": 29.1875
+ },
+ {
+  "id": "TRELN",
+  "type": "waypoint",
+  "x": 18.6292,
+  "y": 28.5458
+ },
+ {
+  "id": "REAPR",
+  "type": "waypoint",
+  "x": 21.4333,
+  "y": 28.0917
+ },
+ {
+  "id": "MLR",
+  "type": "vor",
+  "x": 15.7833,
+  "y": 19.45
+ },
+ {
+  "id": "BLA",
+  "type": "vor",
+  "x": 19.4417,
+  "y": 19.5417
+ },
+ {
+  "id": "RFD",
+  "type": "vor",
+  "x": 20.6542,
+  "y": 21.025
+ },
+ {
+  "id": "GRY",
+  "type": "vor",
+  "x": 16.825,
+  "y": 21.9792
+ },
+ {
+  "id": "TRN",
+  "type": "vor",
+  "x": 21.15,
+  "y": 23.9958
+ },
+ {
+  "id": "SHELL",
+  "type": "waypoint",
+  "x": 13.7958,
+  "y": 2.525
+ },
+ {
+  "id": "NIKON",
+  "type": "waypoint",
+  "x": 18.3167,
+  "y": 1.9708
+ },
+ {
+  "id": "CHILY",
+  "type": "waypoint",
+  "x": 23.2667,
+  "y": 2.4667
+ },
+ {
+  "id": "SHIBA",
+  "type": "waypoint",
+  "x": 16.35,
+  "y": 3.3125
+ },
+ {
+  "id": "LETSE",
+  "type": "waypoint",
+  "x": 20.65,
+  "y": 4.0875
+ },
+ {
+  "id": "HONDA",
+  "type": "waypoint",
+  "x": 24.1667,
+  "y": 4.0958
+ },
+ {
+  "id": "ASTRO",
+  "type": "waypoint",
+  "x": 17.2042,
+  "y": 5.3958
+ },
+ {
+  "id": "GULEG",
+  "type": "waypoint",
+  "x": 15.1458,
+  "y": 6.8417
+ },
+ {
+  "id": "PIPER",
+  "type": "waypoint",
+  "x": 17.8667,
+  "y": 7.0542
+ },
+ {
+  "id": "ONDER",
+  "type": "waypoint",
+  "x": 20.3042,
+  "y": 7.6667
+ },
+ {
+  "id": "KNIFE",
+  "type": "waypoint",
+  "x": 22.5333,
+  "y": 7.15
+ },
+ {
+  "id": "TUDEP",
+  "type": "waypoint",
+  "x": 16.9875,
+  "y": 9.0792
+ },
+ {
+  "id": "ALLRY",
+  "type": "waypoint",
+  "x": 24.1,
+  "y": 9.1042
+ },
+ {
+  "id": "HME",
+  "type": "vor",
+  "x": 19.4958,
+  "y": 5.0458
+ },
+ {
+  "id": "CRAZY",
+  "type": "waypoint",
+  "x": 27.7167,
+  "y": 4.2375
+ },
+ {
+  "id": "WOTAN",
+  "type": "waypoint",
+  "x": 32.6708,
+  "y": 4.7917
+ },
+ {
+  "id": "WAGON",
+  "type": "waypoint",
+  "x": 35.7167,
+  "y": 5.7583
+ },
+ {
+  "id": "WELLS",
+  "type": "waypoint",
+  "x": 29.725,
+  "y": 6.8708
+ },
+ {
+  "id": "SQUID",
+  "type": "waypoint",
+  "x": 33.3708,
+  "y": 6.9333
+ },
+ {
+  "id": "ZESTA",
+  "type": "waypoint",
+  "x": 36.5667,
+  "y": 7.7167
+ },
+ {
+  "id": "TINDR",
+  "type": "waypoint",
+  "x": 25.1708,
+  "y": 7.9875
+ },
+ {
+  "id": "NOONU",
+  "type": "waypoint",
+  "x": 31.1208,
+  "y": 8.9792
+ },
+ {
+  "id": "KELLA",
+  "type": "waypoint",
+  "x": 32.6958,
+  "y": 9.0917
+ },
+ {
+  "id": "STRAX",
+  "type": "waypoint",
+  "x": 25.7125,
+  "y": 9.4958
+ },
+ {
+  "id": "SISTA",
+  "type": "waypoint",
+  "x": 32.075,
+  "y": 10.8667
+ },
+ {
+  "id": "TALIS",
+  "type": "waypoint",
+  "x": 30.025,
+  "y": 11.1917
+ },
+ {
+  "id": "COC",
+  "type": "vor",
+  "x": 26.7125,
+  "y": 6.575
+ },
+ {
+  "id": "PER",
+  "type": "vor",
+  "x": 26.9667,
+  "y": 8.5
+ },
+ {
+  "id": "BTM",
+  "type": "vor",
+  "x": 29.5417,
+  "y": 8.775
+ },
+ {
+  "id": "ORG",
+  "type": "vor",
+  "x": 27.8125,
+  "y": 10.1333
+ },
+ {
+  "id": "FORIA",
+  "type": "waypoint",
+  "x": 23.8625,
+  "y": 27.6417
+ },
+ {
+  "id": "AQWRT",
+  "type": "waypoint",
+  "x": 26.6125,
+  "y": 25.95
+ },
+ {
+  "id": "FORCE",
+  "type": "waypoint",
+  "x": 28.05,
+  "y": 29.6542
+ },
+ {
+  "id": "GRASS",
+  "type": "waypoint",
+  "x": 27.4833,
+  "y": 22.8542
+ },
+ {
+  "id": "RENTS",
+  "type": "waypoint",
+  "x": 29.8542,
+  "y": 21.85
+ },
+ {
+  "id": "MASEV",
+  "type": "waypoint",
+  "x": 28.3958,
+  "y": 28.5333
+ },
+ {
+  "id": "JACKI",
+  "type": "waypoint",
+  "x": 32.5,
+  "y": 23.9792
+ },
+ {
+  "id": "ALTRS",
+  "type": "waypoint",
+  "x": 32.925,
+  "y": 29.725
+ },
+ {
+  "id": "MUONE",
+  "type": "waypoint",
+  "x": 33.8917,
+  "y": 27.7
+ },
+ {
+  "id": "BOBUX",
+  "type": "waypoint",
+  "x": 34.2917,
+  "y": 25.7333
+ },
+ {
+  "id": "DEBUG",
+  "type": "waypoint",
+  "x": 36.575,
+  "y": 24.025
+ },
+ {
+  "id": "JAZZR",
+  "type": "waypoint",
+  "x": 36.525,
+  "y": 27.7042
+ },
+ {
+  "id": "NUBER",
+  "type": "waypoint",
+  "x": 39.0792,
+  "y": 26.1625
+ },
+ {
+  "id": "DIR",
+  "type": "vor",
+  "x": 25.7417,
+  "y": 28.2542
+ },
+ {
+  "id": "CAN",
+  "type": "vor",
+  "x": 24.9208,
+  "y": 26.8208
+ },
+ {
+  "id": "LCK",
+  "type": "vor",
+  "x": 28.4583,
+  "y": 24.6458
+ },
+ {
+  "id": "KIN",
+  "type": "vor",
+  "x": 31.15,
+  "y": 23.4542
+ },
+ {
+  "id": "PFO",
+  "type": "vor",
+  "x": 31.3542,
+  "y": 25.4292
+ },
+ {
+  "id": "HUT",
+  "type": "vor",
+  "x": 31.1875,
+  "y": 26.9208
+ },
+ {
+  "id": "CAMEL",
+  "type": "waypoint",
+  "x": 28.2792,
+  "y": 13.0208
+ },
+ {
+  "id": "DUNKS",
+  "type": "waypoint",
+  "x": 30.5292,
+  "y": 13.1125
+ },
+ {
+  "id": "ROSMO",
+  "type": "waypoint",
+  "x": 34.1958,
+  "y": 12.0667
+ },
+ {
+  "id": "UDMUG",
+  "type": "waypoint",
+  "x": 37.6292,
+  "y": 10.7125
+ },
+ {
+  "id": "CYRIL",
+  "type": "waypoint",
+  "x": 29.9833,
+  "y": 15.0542
+ },
+ {
+  "id": "MORRD",
+  "type": "waypoint",
+  "x": 37.625,
+  "y": 14.3083
+ },
+ {
+  "id": "LLIME",
+  "type": "waypoint",
+  "x": 38.625,
+  "y": 12.4417
+ },
+ {
+  "id": "DOGGO",
+  "type": "waypoint",
+  "x": 32.9708,
+  "y": 17.075
+ },
+ {
+  "id": "ABSRS",
+  "type": "waypoint",
+  "x": 39.0875,
+  "y": 16.9042
+ },
+ {
+  "id": "BILLO",
+  "type": "waypoint",
+  "x": 36.5083,
+  "y": 18.2417
+ },
+ {
+  "id": "JUSTY",
+  "type": "waypoint",
+  "x": 33.7292,
+  "y": 19.6875
+ },
+ {
+  "id": "CHAIN",
+  "type": "waypoint",
+  "x": 39.0625,
+  "y": 20.5333
+ },
+ {
+  "id": "HOT",
+  "type": "vor",
+  "x": 32.8708,
+  "y": 13.5708
+ },
+ {
+  "id": "NJF",
+  "type": "vor",
+  "x": 36.0625,
+  "y": 15.0125
+ },
+ {
+  "id": "IZO",
+  "type": "vor",
+  "x": 35.7333,
+  "y": 16.1542
+ },
+ {
+  "id": "DIZ",
+  "type": "vor",
+  "x": 37.0042,
+  "y": 16.3
+ },
+ {
+  "id": "TRE",
+  "type": "vor",
+  "x": 32.7042,
+  "y": 15.15
+ },
+ {
+  "id": "DET",
+  "type": "vor",
+  "x": 36.4333,
+  "y": 20.275
+ },
+ {
+  "id": "BULLY",
+  "type": "waypoint",
+  "x": 11.8,
+  "y": 6.0042
+ },
+ {
+  "id": "FROOT",
+  "type": "waypoint",
+  "x": 9.8,
+  "y": 8.2125
+ },
+ {
+  "id": "EURAD",
+  "type": "waypoint",
+  "x": 13.775,
+  "y": 8.8375
+ },
+ {
+  "id": "BOBOS",
+  "type": "waypoint",
+  "x": 7.7292,
+  "y": 10.0208
+ },
+ {
+  "id": "BLANK",
+  "type": "waypoint",
+  "x": 14.6042,
+  "y": 10.5625
+ },
+ {
+  "id": "THENR",
+  "type": "waypoint",
+  "x": 9.7417,
+  "y": 11.025
+ },
+ {
+  "id": "ACRES",
+  "type": "waypoint",
+  "x": 6.2542,
+  "y": 11.6167
+ },
+ {
+  "id": "YOUTH",
+  "type": "waypoint",
+  "x": 12.0625,
+  "y": 12.1708
+ },
+ {
+  "id": "UWAIS",
+  "type": "waypoint",
+  "x": 4.6583,
+  "y": 13.0458
+ },
+ {
+  "id": "EZYDB",
+  "type": "waypoint",
+  "x": 14.725,
+  "y": 13.5208
+ },
+ {
+  "id": "FRANK",
+  "type": "waypoint",
+  "x": 4.8333,
+  "y": 15.35
+ },
+ {
+  "id": "CELAR",
+  "type": "waypoint",
+  "x": 10.475,
+  "y": 16.325
+ },
+ {
+  "id": "THACC",
+  "type": "waypoint",
+  "x": 4.8125,
+  "y": 17.875
+ },
+ {
+  "id": "SHREK",
+  "type": "waypoint",
+  "x": 7.6417,
+  "y": 18.0958
+ },
+ {
+  "id": "SPACE",
+  "type": "waypoint",
+  "x": 10.6167,
+  "y": 18.6667
+ },
+ {
+  "id": "GOL",
+  "type": "vor",
+  "x": 7.0333,
+  "y": 14.1042
+ },
+ {
+  "id": "GVK",
+  "type": "vor",
+  "x": 8.4292,
+  "y": 13.8333
+ },
+ {
+  "id": "HAW",
+  "type": "vor",
+  "x": 9.7208,
+  "y": 13.0375
+ },
+ {
+  "id": "HACKE",
+  "type": "waypoint",
+  "x": 5.2458,
+  "y": 21.1167
+ },
+ {
+  "id": "GEORG",
+  "type": "waypoint",
+  "x": 7.9042,
+  "y": 21.875
+ },
+ {
+  "id": "SEEKS",
+  "type": "waypoint",
+  "x": 10.6833,
+  "y": 22.7792
+ },
+ {
+  "id": "HECKS",
+  "type": "waypoint",
+  "x": 4.5917,
+  "y": 24.0542
+ },
+ {
+  "id": "PACKT",
+  "type": "waypoint",
+  "x": 6.8375,
+  "y": 24.6667
+ },
+ {
+  "id": "STACK",
+  "type": "waypoint",
+  "x": 9.8042,
+  "y": 25.7042
+ },
+ {
+  "id": "ALDER",
+  "type": "waypoint",
+  "x": 13.4125,
+  "y": 25.0167
+ },
+ {
+  "id": "WASTE",
+  "type": "waypoint",
+  "x": 6.6542,
+  "y": 27.1625
+ },
+ {
+  "id": "HOGGS",
+  "type": "waypoint",
+  "x": 12.9667,
+  "y": 26.8958
+ },
+ {
+  "id": "ROBUX",
+  "type": "waypoint",
+  "x": 11.6,
+  "y": 29.3
+ },
+ {
+  "id": "KRT",
+  "type": "vor",
+  "x": 6.1167,
+  "y": 22.3875
+ },
+ {
+  "id": "SAU",
+  "type": "vor",
+  "x": 7.7125,
+  "y": 23.175
+ },
+ {
+  "id": "BAR",
+  "type": "vor",
+  "x": 10.25,
+  "y": 24.0958
+ },
+ {
+  "id": "GERLD",
+  "type": "waypoint",
+  "x": 16.8083,
+  "y": 10.2458
+ },
+ {
+  "id": "RENDR",
+  "type": "waypoint",
+  "x": 18.0958,
+  "y": 10.5292
+ },
+ {
+  "id": "JOOPY",
+  "type": "waypoint",
+  "x": 21.125,
+  "y": 10.225
+ },
+ {
+  "id": "PROBE",
+  "type": "waypoint",
+  "x": 19.3792,
+  "y": 11.6833
+ },
+ {
+  "id": "DINER",
+  "type": "waypoint",
+  "x": 23.0292,
+  "y": 11.8542
+ },
+ {
+  "id": "WELSH",
+  "type": "waypoint",
+  "x": 18.075,
+  "y": 13.4708
+ },
+ {
+  "id": "INDEX",
+  "type": "waypoint",
+  "x": 19.8167,
+  "y": 14.5958
+ },
+ {
+  "id": "GAVIN",
+  "type": "waypoint",
+  "x": 23.7625,
+  "y": 15.2083
+ },
+ {
+  "id": "SILVA",
+  "type": "waypoint",
+  "x": 27.2792,
+  "y": 15.275
+ },
+ {
+  "id": "OCEEN",
+  "type": "waypoint",
+  "x": 25.4167,
+  "y": 16.35
+ },
+ {
+  "id": "ROM",
+  "type": "vor",
+  "x": 24.7,
+  "y": 11.6208
+ },
+ {
+  "id": "RES",
+  "type": "vor",
+  "x": 21.7833,
+  "y": 13.5958
+ },
+ {
+  "id": "VOX",
+  "type": "vor",
+  "x": 25.4958,
+  "y": 13.5
+ },
+ {
+  "id": "ANYMS",
+  "type": "waypoint",
+  "x": 26.3833,
+  "y": 20.3708
+ },
+ {
+  "id": "CAWZE",
+  "type": "waypoint",
+  "x": 27.7958,
+  "y": 17.2583
+ },
+ {
+  "id": "CLR",
+  "type": "vor",
+  "x": 28.2125,
+  "y": 19.4083
+ },
+ {
+  "id": "DEL",
+  "type": "vor",
+  "x": 30.6458,
+  "y": 18.3625
+ },
+ {
+  "id": "DLREY",
+  "type": "waypoint",
+  "x": 19.5958,
+  "y": 22.55
+ },
+ {
+  "id": "DOCKR",
+  "type": "waypoint",
+  "x": 19.7625,
+  "y": 22.85
+ },
+ {
+  "id": "ALOHA",
+  "type": "waypoint",
+  "x": 16.6875,
+  "y": 22.4375
+ },
+ {
+  "id": "QURAN",
+  "type": "waypoint",
+  "x": 17.1625,
+  "y": 23.4917
+ },
+ {
+  "id": "DARRK",
+  "type": "waypoint",
+  "x": 15.0583,
+  "y": 21.8167
+ },
+ {
+  "id": "DINTY",
+  "type": "waypoint",
+  "x": 12.4875,
+  "y": 21.4583
+ },
+ {
+  "id": "RIZIN",
+  "type": "waypoint",
+  "x": 12.2083,
+  "y": 19.9792
+ },
+ {
+  "id": "NKITA",
+  "type": "waypoint",
+  "x": 21.5625,
+  "y": 13.2083
+ },
+ {
+  "id": "DAALE",
+  "type": "waypoint",
+  "x": 17.7083,
+  "y": 22.75
+ },
+ {
+  "id": "SKYDV",
+  "type": "waypoint",
+  "x": 17.1625,
+  "y": 15.1458
+ },
+ {
+  "id": "MDWAY",
+  "type": "waypoint",
+  "x": 19.8875,
+  "y": 12.9292
+ },
+ {
+  "id": "FABRA",
+  "type": "waypoint",
+  "x": 18.5583,
+  "y": 21.9292
+ },
+ {
+  "id": "HIIPR",
+  "type": "waypoint",
+  "x": 18.7792,
+  "y": 21.9875
+ },
+ {
+  "id": "SHAEF",
+  "type": "waypoint",
+  "x": 17.6708,
+  "y": 23.7667
+ },
+ {
+  "id": "PEVEE",
+  "type": "waypoint",
+  "x": 18.9125,
+  "y": 25.85
+ },
+ {
+  "id": "HOLTZ",
+  "type": "waypoint",
+  "x": 19.9375,
+  "y": 25.8375
+ },
+ {
+  "id": "OSHNN",
+  "type": "waypoint",
+  "x": 20.8875,
+  "y": 25.8333
+ },
+ {
+  "id": "CAHIL",
+  "type": "waypoint",
+  "x": 21.7167,
+  "y": 23.4667
+ },
+ {
+  "id": "ZOOMM",
+  "type": "waypoint",
+  "x": 22.0042,
+  "y": 22.475
+ },
+ {
+  "id": "SEEBY",
+  "type": "waypoint",
+  "x": 22.7583,
+  "y": 21.3042
+ },
+ {
+  "id": "ARCUS",
+  "type": "waypoint",
+  "x": 24.5542,
+  "y": 18.15
+ },
+ {
+  "id": "GOOSE",
+  "type": "waypoint",
+  "x": 28.3167,
+  "y": 15.4708
+ },
+ {
+  "id": "WEILR",
+  "type": "waypoint",
+  "x": 20.0625,
+  "y": 23.6042
+ },
+ {
+  "id": "HAYNK",
+  "type": "waypoint",
+  "x": 19.825,
+  "y": 24.2167
+ },
+ {
+  "id": "MDWST",
+  "type": "waypoint",
+  "x": 22.4917,
+  "y": 21.8583
+ },
+ {
+  "id": "MJSTY",
+  "type": "waypoint",
+  "x": 23.275,
+  "y": 18.675
+ },
+ {
+  "id": "WNNDY",
+  "type": "waypoint",
+  "x": 23.7292,
+  "y": 17.55
+ },
+ {
+  "id": "GREEK",
+  "type": "waypoint",
+  "x": 24.2375,
+  "y": 15.5417
+ },
+ {
+  "id": "FISSK",
+  "type": "waypoint",
+  "x": 24.9083,
+  "y": 19.3583
+ },
+ {
+  "id": "COTAF",
+  "type": "waypoint",
+  "x": 24.4667,
+  "y": 19.5458
+ },
+ {
+  "id": "BACHE",
+  "type": "waypoint",
+  "x": 23.9458,
+  "y": 19.7542
+ },
+ {
+  "id": "PAYNZ",
+  "type": "waypoint",
+  "x": 24.5875,
+  "y": 19.3583
+ },
+ {
+  "id": "DUNES",
+  "type": "waypoint",
+  "x": 24.1667,
+  "y": 19.5292
+ },
+ {
+  "id": "ROCKY",
+  "type": "waypoint",
+  "x": 24.7667,
+  "y": 19.1792
+ },
+ {
+  "id": "TORUS",
+  "type": "waypoint",
+  "x": 24.3833,
+  "y": 19.3542
+ },
+ {
+  "id": "BRISK",
+  "type": "waypoint",
+  "x": 23.8542,
+  "y": 19.5792
+ },
+ {
+  "id": "TIMSE",
+  "type": "waypoint",
+  "x": 18.2083,
+  "y": 22.1458
+ },
+ {
+  "id": "FUMBL",
+  "type": "waypoint",
+  "x": 19.725,
+  "y": 21.5042
+ },
+ {
+  "id": "TURKA",
+  "type": "waypoint",
+  "x": 19.6125,
+  "y": 21.4625
+ },
+ {
+  "id": "DIGGY",
+  "type": "waypoint",
+  "x": 19.8458,
+  "y": 21.3667
+ },
+ {
+  "id": "OTTES",
+  "type": "waypoint",
+  "x": 18.4167,
+  "y": 21.8292
+ },
+ {
+  "id": "GUPPI",
+  "type": "waypoint",
+  "x": 19.2667,
+  "y": 21.5083
+ },
+ {
+  "id": "REEBO",
+  "type": "waypoint",
+  "x": 19.6625,
+  "y": 21.3542
+ },
+ {
+  "id": "LAAMP",
+  "type": "waypoint",
+  "x": 15.1083,
+  "y": 18.7792
+ },
+ {
+  "id": "POPPY",
+  "type": "waypoint",
+  "x": 22.3625,
+  "y": 18.3
+ },
+ {
+  "id": "SWEET",
+  "type": "waypoint",
+  "x": 20.8417,
+  "y": 18.7458
+ },
+ {
+  "id": "NARXX",
+  "type": "waypoint",
+  "x": 24.9042,
+  "y": 13.6458
+ },
+ {
+  "id": "BRDGE",
+  "type": "waypoint",
+  "x": 16.5625,
+  "y": 19.2208
+ },
+ {
+  "id": "ALISO",
+  "type": "waypoint",
+  "x": 16.4667,
+  "y": 21.3083
+ },
+ {
+  "id": "SURGE",
+  "type": "waypoint",
+  "x": 21.725,
+  "y": 13.5958
+ },
+ {
+  "id": "PMPKN",
+  "type": "waypoint",
+  "x": 26.0958,
+  "y": 22.2625
+ }
+]

@@ -35,6 +35,7 @@ class Tag:
     last_seen: float = 0.0
     last_seen_by: str | None = None
     walloped: bool = False
+    heading: int | None = None   # assigned heading (vectoring), 1-360; None = own navigation
 
 
 def _clean(callsign: str) -> str:
@@ -90,7 +91,17 @@ def assume(actor: Actor, tag: Tag) -> Tag:
 
 def release(actor: Actor, tag: Tag) -> Tag:
     _require_manage(actor, tag)
-    return replace(tag, owner=None, offer_to=None, offer_at=None)
+    return replace(tag, owner=None, offer_to=None, offer_at=None, heading=None)
+
+
+def assign_heading(actor: Actor, tag: Tag, heading: int | None) -> Tag:
+    """Vector an aircraft: set (or with None, clear) its assigned heading. 0 means 360."""
+    _require_manage(actor, tag)
+    if heading is not None:
+        if not 0 <= heading <= 360:
+            raise TagError("bad_heading")
+        heading = heading or 360
+    return replace(tag, heading=heading)
 
 
 def offer_handoff(actor: Actor, tag: Tag, to_station: str, now: float) -> Tag:
@@ -99,7 +110,7 @@ def offer_handoff(actor: Actor, tag: Tag, to_station: str, now: float) -> Tag:
         raise TagError("not_owned")
     target = to_station.strip().upper()
     if target == UNICOM:
-        return replace(tag, owner=None, offer_to=None, offer_at=None)
+        return replace(tag, owner=None, offer_to=None, offer_at=None, heading=None)
     if not target or target == tag.owner:
         raise TagError("bad_target")
     return replace(tag, offer_to=target, offer_at=now)

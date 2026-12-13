@@ -70,6 +70,12 @@ class Release(_Msg):
     tag_id: str
 
 
+class HeadingAssign(_Msg):
+    type: Literal["heading.assign"]
+    tag_id: str
+    heading: int | None = Field(None, ge=0, le=360)   # None clears the vector
+
+
 class HandoffOffer(_Msg):
     type: Literal["handoff.offer"]
     tag_id: str
@@ -114,7 +120,7 @@ class ForceDisconnect(_Msg):
 
 Incoming = Annotated[
     Union[Connect, Disconnect, Heartbeat, Sightings, TagCreate, TagEdit, TagRemove, Assume, Release,
-          HandoffOffer, HandoffAccept, HandoffRefuse, WallopCreate, WallopAck, WallopResolve,
+          HeadingAssign, HandoffOffer, HandoffAccept, HandoffRefuse, WallopCreate, WallopAck, WallopResolve,
           ProfileSet, ForceDisconnect],
     Field(discriminator="type"),
 ]

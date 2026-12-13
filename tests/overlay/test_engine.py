@@ -1,0 +1,105 @@
+import numpy as np
+import pytest
+
+from tests.overlay.conftest import paint_plane
+from vector365.overlay.vision.engine import VisionEngine
+from vector365.overlay.vision.view import ViewModel
+from vector365.overlay.vision.viewtrack import FrameDelta
+from vector365.shared.grid import Similarity
+
+NM_PER_PX = 0.05
+
+
+def delta(scale=1.0, dx=0.0, dy=0.0, ok=True, c=(100.0, 100.0)):
+    return FrameDelta(scale, dx, dy, c[0], c[1], confidence=0.9 if ok else 0.0, ok=ok)
+
+
+# --- view model ---------------------------------------------------------------
+
+def test_unlocked_view_is_not_active():
+    view = ViewModel()
+    assert not view.active
+    view.apply(delta(dx=5))
+    assert view.screen_to_grid is None
+
+
+def test_pan_keeps_map_points_fixed():
+    view = ViewModel()
+    view.lock(Similarity(NM_PER_PX, 0, 10.0, 20.0))
+    before = view.to_grid((50, 60))
+    view.apply(delta(dx=12, dy=-4))          # content moved right 12, up 4
+    assert view.to_grid((62, 56)) == pytest.approx(before)
+    assert view.to_screen(before) == pytest.approx((62, 56))
+
+
+def test_zoom_keeps_map_points_fixed():
+    view = ViewModel()
+    view.lock(Similarity(NM_PER_PX, 0, 10.0, 20.0))
+    before = view.to_grid((150, 100))
+    view.apply(delta(scale=2.0))             # zoom x2 about (100, 100): (150,100) -> (200,100)
+    assert view.to_grid((200, 100)) == pytest.approx(before)
+    assert view.screen_to_grid.scale == pytest.approx(NM_PER_PX / 2)
+
+
+def test_bad_delta_loses_alignment_and_recentre_restores():
+    view = ViewModel()
+    ref = Similarity(NM_PER_PX, 0, 10.0, 20.0)
+    view.lock(ref)
+    view.apply(delta(dx=30))
+    view.apply(delta(ok=False))
+    assert view.lost and not view.active
+    view.apply(delta(dx=5))                  # ignored while lost
+    view.recentre()
+    assert view.active and view.screen_to_grid == ref
+
+
+# --- engine (real screenshot + painted aircraft) ------------------------------
+
+SIZE = 400
+
+
+def frame(minimap, cam_x, cam_y, planes):
+    img = minimap.copy()
+    for x, y in planes:
+        paint_plane(img, x, y)
+    return img[cam_y:cam_y + SIZE, cam_x:cam_x + SIZE].copy()
+
+
+def locked_engine(cam_x, cam_y):
+    view = ViewModel()
+    # capture pixel p shows image pixel p + cam; say grid = image pixel * NM_PER_PX
+    view.lock(Similarity(NM_PER_PX, 0, cam_x * NM_PER_PX, cam_y * NM_PER_PX))
+    return VisionEngine(view)
+
+
+def test_engine_reports_aircraft_in_grid_through_a_pan(minimap):
+    engine = locked_engine(300, 250)
+    r1 = engine.process(frame(minimap, 300, 250, [(420, 380), (560, 470)]))
+    assert not r1.lost
+    got = sorted((round(x / NM_PER_PX), round(y / NM_PER_PX)) for _, x, y in r1.sightings)
+    assert got == [(420, 380), (560, 470)]
+
+    # camera pans 20 px right / 10 px down; first aircraft moves 3 px east on the map
+    r2 = engine.process(frame(minimap, 320, 260, [(423, 380), (560, 470)]))
+    got2 = {sid: (x / NM_PER_PX, y / NM_PER_PX) for sid, x, y in r2.sightings}
+    ids1 = {sid for sid, _, _ in r1.sightings}
+    assert set(got2) == ids1  # same local ids kept through the pan
+    assert sorted(got2.values()) == [pytest.approx((423, 380), abs=1.0), pytest.approx((560, 470), abs=1.0)]
+
+
+def test_engine_lost_on_garbage_frame_sends_nothing(minimap):
+    engine = locked_engine(300, 250)
+    engine.process(frame(minimap, 300, 250, [(420, 380)]))
+    noise = np.random.default_rng(3).integers(0, 255, (SIZE, SIZE, 3), dtype=np.uint8)
+    r = engine.process(noise)
+    assert r.lost and r.sightings == []
+
+
+def test_recentre_resumes_from_reference(minimap):
+    engine = locked_engine(300, 250)
+    engine.process(frame(minimap, 300, 250, []))
+    engine.process(np.random.default_rng(3).integers(0, 255, (SIZE, SIZE, 3), dtype=np.uint8))
+    engine.recentre()
+    r = engine.process(frame(minimap, 300, 250, [(420, 380)]))  # user put the map back on the saved view
+    assert not r.lost
+    assert [(round(x / NM_PER_PX), round(y / NM_PER_PX)) for _, x, y in r.sightings] == [(420, 380)]

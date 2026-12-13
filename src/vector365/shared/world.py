@@ -9,6 +9,11 @@ from .airspace import Airspace
 from .grid import Similarity
 
 
+# FIRs worked by another FIR's controller: ISKP and IBTH share one controller, so they are
+# one sector (id IBTH) for coverage, labels and handoff prompts.
+SHARED_CONTROL = {"ISKP": "IBTH"}
+
+
 def _load(name: str):
     return json.loads(resources.files("vector365").joinpath("data", name).read_text(encoding="utf-8"))
 
@@ -22,6 +27,14 @@ class Airport:
     runways: tuple[tuple[str, int], ...]
 
 
+@dataclass(frozen=True)
+class Navaid:
+    ident: str
+    kind: str        # "waypoint" | "vor"
+    x: float
+    y: float
+
+
 @dataclass
 class World:
     airspace: Airspace
@@ -32,10 +45,11 @@ class World:
     station_names: dict[str, str]
     unicom_frequency: str
     grid_from_game: Similarity
+    navaids: tuple[Navaid, ...] = ()
 
     @classmethod
     def load(cls) -> World:
-        airspace = Airspace.from_json(_load("sectors.json"))
+        airspace = Airspace.from_json(_load("sectors.json"), SHARED_CONTROL)
         airports = {
             a["icao"]: Airport(a["icao"], a["name"], a["x"], a["y"],
                                tuple((r["designator"], r["heading"]) for r in a["runways"]))
@@ -51,6 +65,7 @@ class World:
             station_names={s["callsign"]: s["name"] for s in stations["stations"]},
             unicom_frequency=stations["unicom_frequency"],
             grid_from_game=Similarity.from_matrix(_load("game_frame.json")["gridFromGame"]),
+            navaids=tuple(Navaid(n["id"], n["type"], n["x"], n["y"]) for n in _load("navaids.json")),
         )
 
     def frequency(self, callsign: str) -> str | None:

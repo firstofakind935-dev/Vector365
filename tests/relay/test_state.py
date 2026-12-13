@@ -178,6 +178,33 @@ def test_edit_and_remove(st):
     assert only(outs, "tags.dropped").msg["tag_ids"] == [tag_id]
 
 
+def test_assign_and_clear_heading(st):
+    join(st, "c1", TWR, "IRFD_TWR")
+    tag_id = make_tag(st)
+    send(st, "c1", type="assume", tag_id=tag_id)
+    outs = send(st, "c1", type="heading.assign", tag_id=tag_id, heading=270)
+    assert only(outs, "tags.updated").msg["tags"][0]["heading"] == 270
+    outs = send(st, "c1", type="heading.assign", tag_id=tag_id, heading=None)
+    assert only(outs, "tags.updated").msg["tags"][0]["heading"] is None
+
+
+def test_controller_leaving_clears_their_vectors(st):
+    join(st, "c1", TWR, "IRFD_TWR")
+    tag_id = make_tag(st)
+    send(st, "c1", type="assume", tag_id=tag_id)
+    send(st, "c1", type="heading.assign", tag_id=tag_id, heading=90)
+    outs = send(st, "c1", type="disconnect")
+    tag = only(outs, "tags.updated").msg["tags"][0]
+    assert tag["owner"] is None and tag["heading"] is None
+
+
+def test_heading_out_of_range_is_malformed():
+    import pydantic
+
+    with pytest.raises(pydantic.ValidationError):
+        parse_incoming({"type": "heading.assign", "tag_id": "t1", "heading": 400})
+
+
 # --- ownership and handoffs -------------------------------------------------
 
 def test_assume_offer_accept(st):

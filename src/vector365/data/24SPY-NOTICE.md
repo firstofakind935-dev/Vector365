@@ -1,12 +1,12 @@
 # 24SPY data notice
 
-`sectors.json` and the airport positions in `airports.json` are derived from **24SPY**:
+`sectors.json`, `navaids.json` and the airport positions in `airports.json` are derived from **24SPY**:
 
 - Source: https://github.com/tiaguinho2009/24SPY
 - Original work by **Tiago Murteira (nickname: tiaguinho_2009)**
 - Taken via AutoATC's converted copy, 24SPY commit `30f851637b8e03b50715f64ce453cd28f03dc234 2026-06-16`
 
-**This is a modified copy.** Changes: positions converted from 24SPY map units to 365radar world-map pixels (by AutoATC), then to vector365's world grid in nautical miles (pixels / 24); only airports and FIR/TMA outlines were taken; FIR outlines named `FIR2` are stored separately as alternates.
+**This is a modified copy.** Changes: positions converted from 24SPY map units to 365radar world-map pixels (by AutoATC), then to vector365's world grid in nautical miles (pixels / 24); only airports, waypoints, VORs and FIR/TMA outlines were taken; FIR outlines named `FIR2` are stored separately as alternates.
 
 vector365 is free and must not be used for commercial purposes while it contains this data.
 

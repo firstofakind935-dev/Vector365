@@ -10,14 +10,15 @@ from .roles import Role
 
 class Pos(IntEnum):
     DEL = 0
-    GND = 1
-    TWR = 2
-    DEP = 3
-    APP = 4
-    CTR = 5
+    APRON = 1   # only some airports have one (ISAU, the carriers); otherwise GND works the apron
+    GND = 2
+    TWR = 3
+    DEP = 4
+    APP = 5
+    CTR = 6
 
 
-AIRPORT_POSITIONS = (Pos.DEL, Pos.GND, Pos.TWR)
+AIRPORT_POSITIONS = (Pos.DEL, Pos.APRON, Pos.GND, Pos.TWR)
 FIR_POSITIONS = (Pos.DEP, Pos.APP, Pos.CTR)
 
 
@@ -74,7 +75,8 @@ _NEIGHBOUR_FIRS = "NEIGHBOUR_FIRS"
 _BELOW = "BELOW"
 NEIGHBOURS: dict[Pos, tuple] = {
     Pos.DEL: (Pos.GND, Pos.APP),
-    Pos.GND: (Pos.DEL, Pos.TWR),
+    Pos.APRON: (Pos.GND, Pos.TWR),
+    Pos.GND: (Pos.DEL, Pos.APRON, Pos.TWR),
     Pos.TWR: (Pos.GND, Pos.APP),
     Pos.DEP: (Pos.TWR, Pos.CTR, _NEIGHBOUR_FIRS),
     Pos.APP: (Pos.TWR, Pos.CTR, _NEIGHBOUR_FIRS),
@@ -106,7 +108,12 @@ class Coverage:
         return slots
 
     def _covering_in(self, stack: list[Slot], index: int) -> str | None:
+        """Who works stack[index]: that station, else the next one up. An apron controller
+        only ever works the apron (an empty DEL falls to GND, never to APRON)."""
+        asked = stack[index].pos
         for slot in stack[index:]:
+            if slot.pos is Pos.APRON and asked is not Pos.APRON:
+                continue
             if slot in self.slots:
                 return self.slots[slot]
         return None

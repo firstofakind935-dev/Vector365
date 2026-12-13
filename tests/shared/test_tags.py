@@ -6,6 +6,7 @@ from vector365.shared.tags import (
     Actor,
     TagError,
     accept_handoff,
+    assign_heading,
     assume,
     create_tag,
     edit_callsign,
@@ -142,3 +143,39 @@ def test_offer_requires_owned_tag():
     with pytest.raises(TagError) as e:
         offer_handoff(TWR, new_tag(), "IRFD_APP", now=1.0)
     assert code(e) == "not_owned"
+
+
+# --- vectoring (assigned headings) -------------------------------------------
+
+def test_owner_assigns_and_clears_heading():
+    tag = assume(TWR, new_tag())
+    assert tag.heading is None
+    tag = assign_heading(TWR, tag, 270)
+    assert tag.heading == 270
+    assert assign_heading(TWR, tag, None).heading is None
+
+
+def test_heading_zero_means_north_and_bad_values_refused():
+    tag = assume(TWR, new_tag())
+    assert assign_heading(TWR, tag, 0).heading == 360
+    for bad in (-5, 361, 720):
+        with pytest.raises(TagError) as e:
+            assign_heading(TWR, tag, bad)
+        assert code(e) == "bad_heading"
+
+
+def test_only_owner_or_supervisor_vectors_an_owned_tag():
+    tag = assume(TWR, new_tag())
+    with pytest.raises(TagError) as e:
+        assign_heading(APP, tag, 90)
+    assert code(e) == "not_owner"
+    assert assign_heading(SUP, tag, 90).heading == 90
+    with pytest.raises(TagError):
+        assign_heading(OBS, tag, 90)
+
+
+def test_heading_survives_handoff_and_clears_on_release():
+    tag = assign_heading(TWR, assume(TWR, new_tag()), 180)
+    tag = accept_handoff(APP, offer_handoff(TWR, tag, "IRFD_APP", now=1.0), now=2.0)
+    assert tag.heading == 180          # the new controller sees the last vector
+    assert release(APP, tag).heading is None

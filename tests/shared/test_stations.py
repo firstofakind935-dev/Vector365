@@ -55,6 +55,31 @@ def test_unstaffed_position_covered_by_next_above():
     assert c.covering("IRFD", Pos.APP) == "IRFD_CTR"
 
 
+def test_ground_works_the_apron_unless_there_is_an_apron_controller():
+    c = cov("IRFD_GND")
+    assert c.covering("IRFD", Pos.APRON) == "IRFD_GND"
+    c = cov("IRFD_APRON", "IRFD_GND", "IRFD_TWR")
+    assert c.covering("IRFD", Pos.APRON) == "IRFD_APRON"
+    assert c.covering("IRFD", Pos.GND) == "IRFD_GND"
+
+
+def test_apron_controller_never_covers_delivery():
+    c = cov("IRFD_APRON", "IRFD_TWR")
+    assert c.covering("IRFD", Pos.DEL) == "IRFD_TWR"
+    assert c.covering("IRFD", Pos.GND) == "IRFD_TWR"
+    assert c.covering("IRFD", Pos.APRON) == "IRFD_APRON"
+
+
+def test_apron_and_ground_see_each_other():
+    c = cov("IRFD_APRON", "IRFD_GND", "IRFD_TWR")
+    assert names(c.relevant("IRFD_APRON")) == ["IRFD_TWR", "IRFD_GND"]
+    assert "IRFD_APRON" in names(c.relevant("IRFD_GND"))
+
+
+def test_parse_apron():
+    assert parse_callsign("isau_apron") == Callsign("ISAU_APRON", Kind.STATION, "ISAU", Pos.APRON)
+
+
 def test_fir_positions_shared_across_fir_airports():
     c = cov("IRFD_APP")
     assert c.covering("IMLR", Pos.TWR) == "IRFD_APP"

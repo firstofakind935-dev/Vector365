@@ -24,7 +24,7 @@ NOTICE_PATH = "monitor/public/365radar/src/data/24SPY-NOTICE.md"
 OUT = Path(__file__).resolve().parents[1] / "src" / "vector365" / "data"
 
 PX_PER_NM = 24.0
-POSITIONS = ("DEL", "GND", "TWR", "DEP", "APP", "CTR")
+POSITIONS = ("DEL", "APRON", "GND", "TWR", "DEP", "APP", "CTR")
 # AutoATC names centres by facility code, not "<ICAO> CTR". FIR id -> centre station.
 CENTRE_STATIONS = {
     "IRFD": "IRCC", "ITKO": "IOCC", "IPPH": "IPCC", "IGRV": "IGCC", "ILAR": "ICCC",
@@ -84,6 +84,12 @@ def convert_airports(spy: dict, charts: dict[str, dict]) -> list[dict]:
     return out
 
 
+def convert_navaids(spy: dict) -> list[dict]:
+    """Waypoints and VORs, in world grid nm."""
+    return [{"id": w["id"], "type": w["type"], "x": round(w["x"] / PX_PER_NM, 4), "y": round(w["y"] / PX_PER_NM, 4)}
+            for w in spy["waypoints"] if w["type"] in ("waypoint", "vor")]
+
+
 def convert_stations(freqs: list[dict]) -> dict:
     centre_to_fir = {v: k for k, v in CENTRE_STATIONS.items()}
     stations = []
@@ -104,13 +110,13 @@ def build_notice(autoatc_notice: str, source_commit: str) -> str:
     licence = autoatc_notice[autoatc_notice.index("# 24SPY License"):]
     return (
         "# 24SPY data notice\n\n"
-        "`sectors.json` and the airport positions in `airports.json` are derived from **24SPY**:\n\n"
+        "`sectors.json`, `navaids.json` and the airport positions in `airports.json` are derived from **24SPY**:\n\n"
         "- Source: https://github.com/tiaguinho2009/24SPY\n"
         "- Original work by **Tiago Murteira (nickname: tiaguinho_2009)**\n"
         f"- Taken via AutoATC's converted copy, 24SPY commit `{source_commit}`\n\n"
         "**This is a modified copy.** Changes: positions converted from 24SPY map units to "
         "365radar world-map pixels (by AutoATC), then to vector365's world grid in nautical miles "
-        "(pixels / 24); only airports and FIR/TMA outlines were taken; FIR outlines named `FIR2` "
+        "(pixels / 24); only airports, waypoints, VORs and FIR/TMA outlines were taken; FIR outlines named `FIR2` "
         "are stored separately as alternates.\n\n"
         "vector365 is free and must not be used for commercial purposes while it contains this data.\n\n"
         "## The 24SPY licence, in full\n\n" + licence
@@ -134,6 +140,7 @@ def main() -> int:
 
     write("sectors.json", convert_sectors(spy))
     write("airports.json", convert_airports(spy, charts))
+    write("navaids.json", convert_navaids(spy))
     write("stations.json", convert_stations(freqs))
     write("game_frame.json", game_frame)
     (OUT / "24SPY-NOTICE.md").write_text(

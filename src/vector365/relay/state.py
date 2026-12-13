@@ -38,6 +38,7 @@ from vector365.shared.tags import (
     Tag,
     TagError,
     accept_handoff,
+    assign_heading,
     assume,
     create_tag,
     edit_callsign,
@@ -283,7 +284,7 @@ class RelayState:
             changed = []
             for tag in self.tags.values():
                 if tag.owner == station:
-                    changed.append(replace(tag, owner=None, offer_to=None, offer_at=None))
+                    changed.append(replace(tag, owner=None, offer_to=None, offer_at=None, heading=None))
                 elif tag.offer_to == station:
                     changed.append(replace(tag, offer_to=None, offer_at=None))
             outs += self._store_tags(changed)
@@ -380,6 +381,9 @@ class RelayState:
 
     def _on_release(self, session: Session, msg) -> list[Out]:
         return self._store_tags([release(session.actor(), self._get_tag(msg.tag_id))])
+
+    def _on_heading_assign(self, session: Session, msg) -> list[Out]:
+        return self._store_tags([assign_heading(session.actor(), self._get_tag(msg.tag_id), msg.heading)])
 
     def _on_handoff_offer(self, session: Session, msg) -> list[Out]:
         tag = self._get_tag(msg.tag_id)

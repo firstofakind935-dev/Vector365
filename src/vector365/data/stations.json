@@ -246,6 +246,11 @@
    "name": "Sauthemptona Ground"
   },
   {
+   "callsign": "ISAU_APRON",
+   "frequency": "130.885",
+   "name": "Sauthemptona Apron"
+  },
+  {
    "callsign": "IBTH_CTR",
    "frequency": "128.600",
    "name": "Barths Center"
@@ -271,9 +276,19 @@
    "name": "Carrier Tower"
   },
   {
+   "callsign": "USS_APRON",
+   "frequency": "127.750",
+   "name": "Carrier Apron"
+  },
+  {
    "callsign": "HMS_TWR",
    "frequency": "120.500",
    "name": "Carrier Tower"
+  },
+  {
+   "callsign": "HMS_APRON",
+   "frequency": "120.750",
+   "name": "Carrier Apron"
   }
  ],
  "unicom_frequency": "122.800"

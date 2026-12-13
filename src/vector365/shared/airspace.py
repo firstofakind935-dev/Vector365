@@ -5,6 +5,7 @@ import math
 
 from shapely.geometry import Point as ShapelyPoint
 from shapely.geometry import Polygon
+from shapely.ops import unary_union
 
 UNICOM = "UNICOM"
 Point = tuple[float, float]
@@ -16,9 +17,11 @@ def _polygon(points: list[list[float]]) -> Polygon:
 
 
 class Airspace:
-    def __init__(self, firs: dict[str, Polygon], tmas: dict[str, Polygon], touch_tolerance_nm: float = 0.3):
+    def __init__(self, firs: dict[str, Polygon], tmas: dict[str, Polygon], touch_tolerance_nm: float = 0.3,
+                 inner_borders: list[list[Point]] | None = None):
         self.firs = firs
         self.tmas = tmas
+        self.inner_borders = inner_borders or []   # old borders inside a merged sector (drawn faintly)
         ids = list(firs)
         neighbours: dict[str, set[str]] = {i: set() for i in ids}
         for i, a in enumerate(ids):
@@ -32,10 +35,23 @@ class Airspace:
         self._by_area = sorted(ids, key=lambda i: firs[i].area)
 
     @classmethod
-    def from_json(cls, data: dict) -> Airspace:
+    def from_json(cls, data: dict, shared: dict[str, str] | None = None) -> Airspace:
+        """shared: FIR -> the FIR whose controller also works it. Those are merged into one
+        sector under the second id: one controller, no handoffs across the old border."""
         firs = {f["id"]: _polygon(f["points"]) for f in data["firs"]}
         tmas = {t["id"]: _polygon(t["points"]) for t in data["tmas"]}
-        return cls(firs, tmas)
+        borders: list[list[Point]] = []
+        for part, into in (shared or {}).items():
+            if part not in firs or into not in firs:
+                continue
+            a, b = firs.pop(part), firs[into]
+            line = a.boundary.intersection(b.boundary.buffer(1e-3))
+            for seg in getattr(line, "geoms", [line]):
+                if seg.length > 0:
+                    borders.append([tuple(c) for c in seg.coords])
+            merged = unary_union([a.buffer(1e-4), b.buffer(1e-4)]).buffer(-1e-4)
+            firs[into] = merged.simplify(1e-3)
+        return cls(firs, tmas, inner_borders=borders)
 
     def fir_at(self, x: float, y: float) -> str | None:
         p = ShapelyPoint(x, y)
