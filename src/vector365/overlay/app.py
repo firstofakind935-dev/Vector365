@@ -13,8 +13,8 @@ from __future__ import annotations
 import logging
 import math
 
-from PyQt6.QtCore import QObject, QPoint, Qt, QTimer
-from PyQt6.QtGui import QCursor
+from PyQt6.QtCore import QObject, QPoint, Qt, QTimer, QUrl
+from PyQt6.QtGui import QCursor, QDesktopServices
 from PyQt6.QtWidgets import QApplication, QDialog, QInputDialog, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from vector365.shared.stations import Kind, Pos, parse_callsign
@@ -51,9 +51,12 @@ NOTICE_MS = 6000
 FREE_LINEUP = "free"   # line-up key for observers / supervisors without a station
 
 
+_screenshot_mode = False   # True: our windows show in captures (and tracking is paused)
+
+
 def protect(widget: QWidget) -> None:
-    """Keep a window out of our own screen captures."""
-    win32.exclude_from_capture(int(widget.winId()))
+    """Keep a window out of our own screen captures (unless screenshot mode is on)."""
+    win32.exclude_from_capture(int(widget.winId()), not _screenshot_mode)
 
 
 class LoginDialog(QDialog):
@@ -67,14 +70,25 @@ class LoginDialog(QDialog):
         self.listener = LoginListener()
         self.token: str | None = None
         col = QVBoxLayout(self)
+        self.url = self.listener.login_url(relay_url)
         col.addWidget(QLabel("Log in with Discord in your browser to use vector365.\n"
-                             "This window closes by itself when you're done."))
+                             "This window closes by itself when you're done.\n\n"
+                             "No browser? Copy the link and paste it into one."))
         again = QPushButton("Open the browser again")
-        again.clicked.connect(lambda: self.listener.open_browser(self.relay_url))
+        again.clicked.connect(self.open_browser)
         col.addWidget(again)
+        copy = QPushButton("Copy login link")
+        copy.clicked.connect(lambda: (QApplication.clipboard().setText(self.url), copy.setText("Copied")))
+        col.addWidget(copy)
         self._timer = QTimer(self, interval=200, timeout=self._poll)
         self._timer.start()
-        self.listener.open_browser(relay_url)
+        self.open_browser()
+
+    def open_browser(self) -> None:
+        log.info("opening login page %s", self.url)
+        if not QDesktopServices.openUrl(QUrl(self.url)):
+            log.warning("Qt couldn't open the browser, trying the system default")
+            self.listener.open_browser(self.relay_url)
 
     def _poll(self) -> None:
         if self.listener.done:
@@ -116,6 +130,7 @@ class OverlayApp(QObject):
         self.game_hwnd: int | None = None
         self.find_game = gamewin.find_game_window
         self.auto_connect_dialog = True   # open the connect box when the relay says hello
+        self.auto_sup = True              # supervisors go online as SUP on login instead
         # Vectoring (Ctrl + double-click): ("tag", tag_id) follows a tagged aircraft and a click
         # assigns the heading; ("free", (gx, gy)) is a Vector24-style measuring line.
         self.vectoring: tuple[str, object] | None = None
@@ -144,6 +159,7 @@ class OverlayApp(QObject):
         tb.recentre_clicked.connect(self.recentre)
         tb.sectors_toggled.connect(self._set_sectors)
         tb.navaids_toggled.connect(self._set_navaids)
+        tb.screenshot_toggled.connect(self.set_screenshot_mode)
         tb.lock_clicked.connect(self.lock_lineup)
         tb.cancel_clicked.connect(self.cancel_lineup)
         tb.airport_chosen.connect(self.choose_airport)
@@ -222,13 +238,17 @@ class OverlayApp(QObject):
             if msg["type"] == "_status":
                 self._on_status(msg["state"])
                 continue
-            was_connected = self.state.connected
+            was_connected, was_callsign = self.state.connected, self.state.callsign
             self.state.apply(msg)
-            if (msg["type"] == "hello" and self.auto_connect_dialog and not self.state.connected
-                    and not self.client.resume_msg):
-                QTimer.singleShot(0, self.on_connect_clicked)
-            elif msg["type"] == "snapshot" and not was_connected:
-                self._on_connected()
+            if msg["type"] == "hello" and not self.state.connected and not self.client.resume_msg:
+                if self.state.is_supervisor and self.auto_sup:
+                    self.go_sup()
+                elif self.auto_connect_dialog:
+                    QTimer.singleShot(0, self.on_connect_clicked)
+            elif msg["type"] == "snapshot" and (not was_connected or self.state.callsign != was_callsign):
+                self._on_connected()   # also a supervisor moving between SUP and a station
+            elif msg["type"] in ("snapshot", "you.updated"):
+                self._show_callsign()
             elif msg["type"] == "kicked":
                 self._on_left_station()
         if self.state.notices:
@@ -255,10 +275,16 @@ class OverlayApp(QObject):
             self.settings.save()
             self._start_client()
 
+    def _show_callsign(self) -> None:
+        if self.state.on_sup:   # online as SUP: Connect opens the box to take a station
+            self.topbar.station.setText("SUP (hidden)" if (self.state.you or {}).get("hidden") else "SUP")
+            self.topbar.connect_btn.setText("Connect")
+        else:
+            self.topbar.station.setText(self.state.callsign or "")
+            self.topbar.connect_btn.setText("Disconnect")
+
     def _on_connected(self) -> None:
-        cs = self.state.callsign
-        self.topbar.station.setText(cs or "")
-        self.topbar.connect_btn.setText("Disconnect")
+        self._show_callsign()
         self.topbar.set_supervisor(self.state.is_supervisor)
         pos = self._my_pos()
         self._set_sectors(pos is None or pos in (Pos.DEP, Pos.APP, Pos.CTR))
@@ -287,20 +313,46 @@ class OverlayApp(QObject):
 
     # --- top bar actions ---------------------------------------------------------
 
-    def on_connect_clicked(self) -> None:
+    def go_sup(self) -> None:
+        """Supervisor: be online as SUP (not controlling), hidden or not as last chosen."""
+        self.send({"type": "connect", "callsign": self.state.sup_callsign, "frequency": "",
+                   "hidden": self.settings.hide_sup})
+
+    def set_sup_hidden(self, hidden: bool) -> None:
+        """The connect box's "hide me" box: saved, and applied now if online."""
+        self.settings.hide_sup = hidden
+        self.settings.save()
+        resume = self.client.resume_msg if self.client else None
+        if resume is not None:
+            resume["hidden"] = hidden   # a reconnect keeps the new choice
         if self.state.connected:
+            self.send({"type": "visibility.set", "hidden": hidden})
+
+    def on_connect_clicked(self) -> None:
+        if self.state.connected and not self.state.on_sup:
             self.send({"type": "disconnect"})
             self._on_left_station()
+            if self.state.is_supervisor:
+                self.go_sup()   # leaving a station puts a supervisor back on SUP
             return
         role = self.state.role or "observer"
-        dlg = ConnectDialog(self.world, role, self.settings.last_callsign, self.settings.last_frequency,
-                            parent=self.canvas)
+        sup = role == "supervisor"
+        last = "" if sup and self.settings.last_callsign.endswith("_SUP") else self.settings.last_callsign
+        dlg = ConnectDialog(self.world, role, last, self.settings.last_frequency, parent=self.canvas,
+                            hidden=self.settings.hide_sup, on_hidden=self.set_sup_hidden if sup else None)
         protect(dlg)
-        if dlg.exec() == QDialog.DialogCode.Accepted:
-            msg = dlg.message()
-            self.settings.last_callsign, self.settings.last_frequency = msg["callsign"], msg["frequency"]
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        msg = dlg.message()
+        if sup:
+            self.settings.hide_sup = msg["hidden"]
+        if sup and (not msg["callsign"] or msg["callsign"].endswith("_SUP")):
             self.settings.save()
-            self.send(msg)
+            self.go_sup()   # stay SUP (re-sent so a changed "hide me" takes effect)
+            return
+        self.settings.last_callsign, self.settings.last_frequency = msg["callsign"], msg["frequency"]
+        self.settings.save()
+        self.send(msg)
 
     def on_wallops_clicked(self) -> None:
         self.state.new_wallops = 0
@@ -322,6 +374,17 @@ class OverlayApp(QObject):
 
     def _set_navaids(self, on: bool) -> None:
         self.show_navaids = on
+
+    def set_screenshot_mode(self, on: bool) -> None:
+        """Let screenshots and streams see the overlay. Our own capture would then see our
+        tags too, so tracking pauses until it's off again."""
+        global _screenshot_mode
+        _screenshot_mode = on
+        self.worker.paused = on
+        for w in self.qapp.topLevelWidgets():
+            if w.testAttribute(Qt.WidgetAttribute.WA_WState_Created):
+                win32.exclude_from_capture(int(w.winId()), not on)
+        self.notice("Screenshot mode: tracking paused" if on else "Tracking on again")
 
     # --- line-up (spec 5.2) ------------------------------------------------------
 
@@ -630,6 +693,7 @@ class OverlayApp(QObject):
             self._notice_until -= 1
             if not self._notice_until:
                 self.topbar.notice.setText("")
+                self.topbar.adjustSize()   # shrink back once the notice is gone
         self._watch_handoffs()
 
     def _watch_handoffs(self) -> None:

@@ -81,6 +81,7 @@ class TopBar(QWidget):
     recentre_clicked = pyqtSignal()
     sectors_toggled = pyqtSignal(bool)
     navaids_toggled = pyqtSignal(bool)
+    screenshot_toggled = pyqtSignal(bool)
     lock_clicked = pyqtSignal()
     cancel_clicked = pyqtSignal()
     airport_chosen = pyqtSignal(str)
@@ -108,6 +109,9 @@ class TopBar(QWidget):
         self.navaids_btn = QPushButton("Navaids")
         self.navaids_btn.setCheckable(True)
         self.navaids_btn.setChecked(True)
+        self.screenshot_btn = QPushButton("Screenshot")
+        self.screenshot_btn.setCheckable(True)
+        self.screenshot_btn.setToolTip("Show the overlay in screenshots and streams. Tracking pauses while on.")
         self.lineup_btn = QPushButton("Line up")
         self.recentre_btn = QPushButton("Re-centre")
         self.airport_box = QComboBox()
@@ -118,9 +122,9 @@ class TopBar(QWidget):
         quit_btn = QPushButton("✕")
         for w in (title, self.status, self.station, self.notice):
             row.addWidget(w)
-        row.addStretch(1)
+        row.addSpacing(16)   # small fixed gap: the bar stays only as wide as its contents
         for w in (self.airport_box, self.lock_btn, self.cancel_btn, self.connect_btn, self.atc_btn,
-                  self.wallops_btn, self.sectors_btn, self.navaids_btn, self.lineup_btn, self.recentre_btn,
+                  self.wallops_btn, self.sectors_btn, self.navaids_btn, self.screenshot_btn, self.lineup_btn, self.recentre_btn,
                   quit_btn):
             row.addWidget(w)
         self.connect_btn.clicked.connect(self.connect_clicked)
@@ -130,6 +134,7 @@ class TopBar(QWidget):
         self.recentre_btn.clicked.connect(self.recentre_clicked)
         self.sectors_btn.toggled.connect(self.sectors_toggled)
         self.navaids_btn.toggled.connect(self.navaids_toggled)
+        self.screenshot_btn.toggled.connect(self.screenshot_toggled)
         self.lock_btn.clicked.connect(self.lock_clicked)
         self.cancel_btn.clicked.connect(self.cancel_clicked)
         self.airport_box.textActivated.connect(self.airport_chosen)
@@ -167,21 +172,28 @@ class TopBar(QWidget):
 
 
 class ConnectDialog(QDialog):
-    """IVAO-style connect box: callsign (autocomplete), frequency, hide supervisor status."""
+    """IVAO-style connect box: callsign (autocomplete), frequency, and for supervisors
+    "hide me" (not listed as SUP; shown as plain ATC while controlling). A supervisor who
+    leaves the callsign empty stays online as SUP."""
 
-    def __init__(self, world: World, role: str, callsign: str = "", frequency: str = "", parent=None):
+    def __init__(self, world: World, role: str, callsign: str = "", frequency: str = "", parent=None,
+                 hidden: bool = False, on_hidden=None):
         super().__init__(parent)
         self.setWindowTitle("vector365 — Connect")
         self.setStyleSheet(STYLE)
         self.world = world
         form = QFormLayout(self)
         self.callsign = QLineEdit(callsign)
-        self.callsign.setPlaceholderText("e.g. IRFD_TWR, NAME_OBS" + (", NAME_SUP" if role == "supervisor" else ""))
+        self.callsign.setPlaceholderText("e.g. IRFD_TWR, or empty to stay SUP" if role == "supervisor"
+                                         else "e.g. IRFD_TWR, NAME_OBS")
         completer = QCompleter(station_options(world), self)
         completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self.callsign.setCompleter(completer)
         self.frequency = QLineEdit(frequency or default_frequency(world, callsign))
-        self.hidden = QCheckBox("Hide supervisor status")
+        self.hidden = QCheckBox("Hide me as supervisor (show as normal ATC when controlling)")
+        self.hidden.setChecked(hidden)
+        if on_hidden is not None:   # applied straight away, not only when Connect is pressed
+            self.hidden.toggled.connect(on_hidden)
         self.hidden.setVisible(role == "supervisor")
         form.addRow("Callsign", self.callsign)
         form.addRow("Frequency", self.frequency)
@@ -239,8 +251,11 @@ class AtcListWindow(QWidget):
         rows = self.state.atc_rows(self.filter.currentText())
         self.table.setRowCount(len(rows))
         for i, r in enumerate(rows):
-            for j, text in enumerate((r.callsign, r.frequency, r.name)):
+            name = r.name + ("  [SUP]" if r.sup and r.callsign != "SUP" else "")
+            for j, text in enumerate((r.callsign, r.frequency, name)):
                 item = QTableWidgetItem(text)
+                if r.sup:
+                    item.setForeground(QColor(255, 200, 80))
                 if r.mine:
                     item.setBackground(QColor(61, 90, 128))
                     f = QFont()

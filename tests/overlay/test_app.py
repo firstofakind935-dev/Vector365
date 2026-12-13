@@ -417,3 +417,65 @@ def test_connect_box_keeps_a_frequency_typed_by_hand(qapp, world):
     dlg.callsign.clear()
     QTest.keyClicks(dlg.callsign, "IRFD_GND")
     assert dlg.frequency.text() == "199.998"
+
+
+def test_supervisor_goes_online_as_sup_then_takes_and_leaves_a_station(qapp, world, relay, minimap, tmp_path,
+                                                                     monkeypatch):
+    monkeypatch.setenv("VECTOR365_HOME", str(tmp_path))
+    monkeypatch.delenv("VECTOR365_RELAY", raising=False)
+    screen = FakeScreen(minimap)
+    app = OverlayApp(qapp, Settings(relay_url=relay.url), world, dev_login(relay.url, "Sam", "supervisor"),
+                     grabber_factory=lambda: screen.grab)
+    app.auto_connect_dialog = False
+    app.find_game = lambda: None
+    app.start()
+    try:
+        pump(qapp, lambda: app.state.on_sup)
+        assert app.state.callsign == "SAM_SUP" and app.topbar.station.text() == "SUP"
+        assert [(r.callsign, r.name) for r in app.state.atc_rows("All ATC")] == [("SUP", "Sam")]
+        app.send({"type": "connect", "callsign": "IRFD_CTR", "frequency": "124.850", "hidden": False})
+        pump(qapp, lambda: app.state.station == "IRFD_CTR")
+        assert app.topbar.station.text() == "IRFD_CTR" and app.topbar.connect_btn.text() == "Disconnect"
+        assert [(r.callsign, r.sup) for r in app.state.atc_rows("All ATC")] == [("IRFD_CTR", True)]
+        app.on_connect_clicked()   # Disconnect: back to SUP
+        pump(qapp, lambda: app.state.on_sup)
+        assert app.topbar.connect_btn.text() == "Connect"
+    finally:
+        app.quit()
+
+
+def test_hide_box_applies_at_once(qapp, world, relay, minimap, tmp_path, monkeypatch):
+    monkeypatch.setenv("VECTOR365_HOME", str(tmp_path))
+    monkeypatch.delenv("VECTOR365_RELAY", raising=False)
+    screen = FakeScreen(minimap)
+    app = OverlayApp(qapp, Settings(relay_url=relay.url), world, dev_login(relay.url, "Sam", "supervisor"),
+                     grabber_factory=lambda: screen.grab)
+    app.auto_connect_dialog = False
+    app.find_game = lambda: None
+    app.start()
+    other = RelayClient(relay.url, dev_login(relay.url, "Ann", "controller"))
+    other.start()
+    try:
+        pump(qapp, lambda: app.state.on_sup)
+        wait_event(other, "_status", state="online")
+        other.send({"type": "connect", "callsign": "IRFD_APP"})
+        wait_event(other, "snapshot")
+        app.set_sup_hidden(True)
+        pump(qapp, lambda: app.topbar.station.text() == "SUP (hidden)")
+        wait_event(other, "session.left", callsign="SAM_SUP")
+        assert app.settings.hide_sup and app.client.resume_msg["hidden"] is True
+        app.set_sup_hidden(False)
+        wait_event(other, "session.joined")
+        pump(qapp, lambda: app.topbar.station.text() == "SUP")
+    finally:
+        other.stop()
+        app.quit()
+
+
+def test_screenshot_mode_pauses_tracking_and_toggles_back(qapp, overlay):
+    overlay.topbar.screenshot_btn.setChecked(True)
+    assert overlay.worker.paused
+    assert "paused" in overlay.topbar.notice.text()
+    overlay.topbar.screenshot_btn.setChecked(False)
+    assert not overlay.worker.paused
+

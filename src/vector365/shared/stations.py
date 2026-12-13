@@ -180,9 +180,10 @@ def sort_top_down(callsigns: list[str], airport_fir: dict[str, str | None]) -> l
 
 
 def validate_connect(role: Role, callsign: str, known_airports: set[str], taken: set[str],
-                     unavailable: frozenset[str] = frozenset()) -> str | None:
+                     unavailable: frozenset[str] = frozenset(), can_control: bool = True) -> str | None:
     """Error code if this role may not connect with this callsign, else None.
-    unavailable: stations that don't exist at an otherwise known airport (e.g. ILKL_GND)."""
+    unavailable: stations that don't exist at an otherwise known airport (e.g. ILKL_GND).
+    can_control: False for a supervisor without the ATC role (no stations)."""
     try:
         cs = parse_callsign(callsign)
     except ValueError:
@@ -190,6 +191,8 @@ def validate_connect(role: Role, callsign: str, known_airports: set[str], taken:
     if cs.kind is Kind.STATION:
         if role not in (Role.CONTROLLER, Role.SUPERVISOR):
             return "role_not_allowed"
+        if not can_control:
+            return "no_atc_role"
         if cs.icao not in known_airports:
             return "unknown_airport"
         if cs.raw in unavailable:

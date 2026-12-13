@@ -6,3 +6,6 @@ __pycache__/
 build/
 dist/
 .superpowers/
+
+# relay secrets (Discord client secret, bot token)
+relay.env

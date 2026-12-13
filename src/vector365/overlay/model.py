@@ -6,12 +6,20 @@ sector labels) comes from the shared `Coverage` rules with the online sessions.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from vector365.shared.flightplan import normalise_callsign
 from vector365.shared.stations import Coverage, Kind, Pos, parse_callsign, sort_top_down
 from vector365.shared.tags import UNICOM
 from vector365.shared.world import World
+
+def _kind(callsign: str | None) -> Kind | None:
+    try:
+        return parse_callsign(callsign).kind if callsign else None
+    except ValueError:
+        return None
+
 
 FILTERS = ("Relevant", "All ATC", "OBS", "DEL", "GND", "TWR", "APP", "CTR")
 
@@ -36,6 +44,7 @@ class ListRow:
     frequency: str
     name: str
     mine: bool = False
+    sup: bool = False   # a supervisor: shown as "SUP", or with a SUP tag on their station
 
 
 @dataclass
@@ -68,7 +77,8 @@ class ClientState:
             handler(msg)
 
     def _on_hello(self, msg):
-        self.me = {"discord_id": msg["discord_id"], "name": msg["name"], "role": msg["role"]}
+        self.me = {"discord_id": msg["discord_id"], "name": msg["name"], "role": msg["role"],
+                   "username": msg.get("username", "")}
 
     def _on_snapshot(self, msg):
         self.you = msg["you"]
@@ -127,6 +137,10 @@ class ClientState:
     def _on_error(self, msg):
         self.notices.append(msg.get("message") or msg.get("code", "error"))
 
+    def _on_you_updated(self, msg):
+        if self.you is not None:
+            self.you["hidden"] = msg["hidden"]
+
     def _on_kicked(self, msg):
         reasons = {"replaced": "You connected from somewhere else.", "forced": "A supervisor disconnected you.",
                    "role_removed": "Your controller role was removed."}
@@ -178,6 +192,18 @@ class ClientState:
         if cs.pos not in (Pos.DEP, Pos.APP, Pos.CTR):
             return None
         return self.world.airport_fir.get(cs.icao)
+
+    @property
+    def sup_callsign(self) -> str:
+        """The callsign a supervisor is online as when not controlling, from their username."""
+        me = self.me or {}
+        name = re.sub(r"[^A-Z0-9]", "", (me.get("username") or "").upper()) or f"U{me.get('discord_id', '')}"
+        return f"{name}_SUP"
+
+    @property
+    def on_sup(self) -> bool:
+        """Online as SUP (a supervisor not controlling a station)."""
+        return _kind(self.callsign) is Kind.SUPERVISOR
 
     def disconnected(self) -> None:
         """We left the station (or the relay told us to)."""
@@ -278,9 +304,25 @@ class ClientState:
         mine = self.callsign
         def row(cs: str) -> ListRow:
             s = self.sessions.get(cs, {})
-            return ListRow(cs, self.frequency_of(cs), s.get("name", ""), cs == mine)
+            if _kind(cs) is Kind.SUPERVISOR:
+                return ListRow("SUP", "", s.get("name", ""), cs == mine, True)
+            return ListRow(cs, self.frequency_of(cs), s.get("name", ""), cs == mine, bool(s.get("sup")))
 
         stations = self.online_stations()
+        sups = [row(cs) for cs in sorted(self.sessions, key=lambda c: self.sessions[c].get("name", ""))
+                if _kind(cs) is Kind.SUPERVISOR]
+        if filter_name in ("Relevant", "All ATC"):
+            return sups + self._station_rows(filter_name, stations, row)
+        if filter_name == "OBS":
+            others = [cs for cs in self.sessions if cs not in stations and _kind(cs) is not Kind.SUPERVISOR]
+            return [row(cs) for cs in sorted(others)]
+        pos = Pos[filter_name]
+        same = [cs for cs in stations if parse_callsign(cs).pos is pos
+                or (pos is Pos.APP and parse_callsign(cs).pos is Pos.DEP)
+                or (pos is Pos.GND and parse_callsign(cs).pos is Pos.APRON)]
+        return [row(cs) for cs in sort_top_down(same, self.world.airport_fir)]
+
+    def _station_rows(self, filter_name: str, stations: list[str], row) -> list[ListRow]:
         if filter_name == "Relevant":
             me = self.station
             relevant = self._relevant(me) if me else None
@@ -296,16 +338,7 @@ class ClientState:
             staffed = sorted([r for r in rows if not r.callsign.startswith("UNICOM")],
                              key=lambda r: -parse_callsign(r.callsign).pos)
             return staffed + [r for r in rows if r.callsign.startswith("UNICOM")]
-        if filter_name == "All ATC":
-            return [row(cs) for cs in sort_top_down(stations, self.world.airport_fir)]
-        if filter_name == "OBS":
-            others = [cs for cs in self.sessions if cs not in stations]
-            return [row(cs) for cs in sorted(others)]
-        pos = Pos[filter_name]
-        same = [cs for cs in stations if parse_callsign(cs).pos is pos
-                or (pos is Pos.APP and parse_callsign(cs).pos is Pos.DEP)
-                or (pos is Pos.GND and parse_callsign(cs).pos is Pos.APRON)]
-        return [row(cs) for cs in sort_top_down(same, self.world.airport_fir)]
+        return [row(cs) for cs in sort_top_down(stations, self.world.airport_fir)]
 
     def fir_label(self, fir: str) -> tuple[str, bool]:
         """Label for a FIR on the map and whether it's staffed."""

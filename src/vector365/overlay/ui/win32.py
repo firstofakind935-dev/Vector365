@@ -21,6 +21,7 @@ WS_EX_LAYERED = 0x00080000
 WS_EX_TRANSPARENT = 0x00000020
 WS_EX_NOACTIVATE = 0x08000000
 WS_EX_TOOLWINDOW = 0x00000080
+WDA_NONE = 0x00000000
 WDA_EXCLUDEFROMCAPTURE = 0x00000011
 VK_CONTROL = 0x11
 CURSOR_SHOWING = 0x1
@@ -77,10 +78,11 @@ def click_through(hwnd: int, on: bool) -> None:
         _set_ex(hwnd, remove=WS_EX_TRANSPARENT)
 
 
-def exclude_from_capture(hwnd: int) -> bool:
+def exclude_from_capture(hwnd: int, exclude: bool = True) -> bool:
+    """exclude=False lets screenshots and streams see the window again."""
     if not IS_WINDOWS or not hwnd:
         return False
-    return bool(_user32.SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE))
+    return bool(_user32.SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE if exclude else WDA_NONE))
 
 
 def ctrl_down() -> bool:

@@ -4,7 +4,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from vector365.relay.auth import TokenSigner, auth_router, identity_from_member, role_from_member
+from vector365.relay.auth import TokenSigner, access_from_member, auth_router, identity_from_member, role_from_member
 from vector365.relay.config import Settings
 from vector365.relay.identity import Identity
 from vector365.shared.roles import Role
@@ -12,7 +12,7 @@ from vector365.shared.roles import Role
 SETTINGS = Settings(
     session_secret="test-secret", public_url="https://relay.example", discord_client_id="cid",
     discord_client_secret="csecret", discord_guild_id="g1", controller_role_ids=frozenset({"r-ctl"}),
-    supervisor_role_ids=frozenset({"r-sup"}), bot_token="", fp_channel_id="", dev_auth=False,
+    supervisor_role_ids=frozenset({"r-sup"}), observer_role_ids=frozenset(), bot_token="", fp_channel_id="", dev_auth=False,
 )
 MEMBER = {"nick": "Tom (TWR)", "roles": ["r-ctl", "other"],
           "user": {"id": "42", "username": "tomtwr", "global_name": "Tom"}}
@@ -149,3 +149,52 @@ def test_dev_token_only_when_enabled():
     client, signer, _ = client_for(MEMBER, dev)
     resp = client.get("/auth/dev-token", params={"discord_id": "1", "name": "A", "role": "supervisor"})
     assert signer.verify(resp.json()["token"]) == Identity("1", "A", "A", Role.SUPERVISOR)
+
+
+def test_env_file_fills_gaps_but_never_overrides(tmp_path):
+    from vector365.relay.config import load_env_file
+    f = tmp_path / "relay.env"
+    f.write_text('# comment\n\nDISCORD_GUILD_ID = 123\nDISCORD_SUPERVISOR_ROLE_IDS="1,2, 3"\n'
+                 'DISCORD_BOT_TOKEN=from-file\nnot a setting\n', encoding="utf-8")
+    env = {"DISCORD_BOT_TOKEN": "real-env"}
+    assert load_env_file(f, env)
+    assert env == {"DISCORD_GUILD_ID": "123", "DISCORD_SUPERVISOR_ROLE_IDS": "1,2, 3",
+                   "DISCORD_BOT_TOKEN": "real-env"}
+    assert Settings.from_env(env | {"RELAY_DEV_AUTH": "1"}).supervisor_role_ids == {"1", "2", "3"}
+    assert not load_env_file(tmp_path / "missing.env", env)
+
+
+# --- ATC / supervisor / observer roles ---------------------------------------
+
+STRICT = Settings(**{**SETTINGS.__dict__, "supervisor_role_ids": frozenset({"r-sup", "r-sup2"}),
+                     "observer_role_ids": frozenset({"r-obs"})})
+
+
+@pytest.mark.parametrize("roles,expected", [
+    (["r-sup2", "r-ctl"], (Role.SUPERVISOR, True)),    # any sup role, plus ATC: may control
+    (["r-sup"], (Role.SUPERVISOR, False)),             # sup without ATC: no stations
+    (["r-ctl"], (Role.CONTROLLER, True)),
+    (["r-obs"], (Role.OBSERVER, False)),
+    (["other"], None),                                 # no vector365 role: no login
+])
+def test_access_from_member(roles, expected):
+    assert access_from_member({"roles": roles}, STRICT) == expected
+
+
+def test_without_observer_roles_any_member_observes():
+    assert access_from_member({"roles": ["other"]}, SETTINGS) == (Role.OBSERVER, False)
+
+
+def test_callback_refuses_member_without_a_role():
+    signer = TokenSigner("s")
+    app = FastAPI()
+    app.include_router(auth_router(STRICT, signer, FakeDiscord({**MEMBER, "roles": ["other"]})))
+    resp = TestClient(app).get("/auth/callback", params={"code": "c", "state": signer.sign_state(51234)},
+                               follow_redirects=False)
+    assert resp.status_code == 403 and "No access" in resp.text
+
+
+def test_token_keeps_can_control():
+    signer = TokenSigner("s")
+    ident = Identity("1", "Sam", "sam", Role.SUPERVISOR, can_control=False)
+    assert signer.verify(signer.sign(ident)) == ident

@@ -8,7 +8,7 @@ Out(to, msg, close), where `to` is a connection id or one of:
 Use recipients(to) to turn that into connection ids.
 
 Messages sent to overlays:
-  hello            {discord_id, name, role}                       on socket open
+  hello            {discord_id, name, username, role}             on socket open
   snapshot         {you, sessions, tags, wallops, flight_plans, profiles, active_profile, unicom_frequency}
   session.joined / session.updated   {session}
   session.left     {callsign}
@@ -18,6 +18,7 @@ Messages sent to overlays:
   wallop.new / wallop.updated        {wallop}                     supervisors only
   fp.updated       {plan}                                         pilot identity for supervisors only
   profile.changed  {profile_id}
+  you.updated      {hidden}                                       my supervisor visibility changed
   kicked           {reason}                                       then the socket is closed
   error            {code, message}
 """
@@ -63,6 +64,7 @@ ERROR_MESSAGES = {
     "already_connected": "You are already connected.",
     "bad_callsign": "That callsign isn't valid.",
     "role_not_allowed": "Your role can't use that callsign.",
+    "no_atc_role": "You need the ATC role to control a station. Connect with a _SUP callsign instead.",
     "unknown_airport": "Unknown airport.",
     "no_such_station": "That airport doesn't have that position.",
     "callsign_taken": "Someone already holds that callsign.",
@@ -116,15 +118,21 @@ class Session:
     def actor(self) -> Actor:
         return Actor(self.identity.discord_id, self.identity.role, self.station)
 
-    def public(self) -> dict:
-        """How everyone else sees this session (hidden supervisors look like observers)."""
-        role, callsign = self.identity.role, self.callsign
+    @property
+    def on_sup_callsign(self) -> bool:
+        return bool(self.callsign) and parse_callsign(self.callsign).kind is Kind.SUPERVISOR
+
+    def public(self) -> dict | None:
+        """How everyone else sees this session, or None if they don't see it at all.
+        A supervisor shows as SUP while online (sup=True, also on a station). Hidden, they
+        aren't listed until they take a station, and then show as a plain controller."""
+        role = self.identity.role
         if self.hidden and role is Role.SUPERVISOR:
-            role = Role.CONTROLLER if self.station else Role.OBSERVER
-            if callsign and callsign.endswith("_SUP"):
-                callsign = callsign[:-4] + "_OBS"
-        return {"callsign": callsign, "frequency": self.frequency, "name": self.identity.display_name,
-                "role": str(role)}
+            if not self.station:
+                return None
+            role = Role.CONTROLLER
+        return {"callsign": self.callsign, "frequency": self.frequency, "name": self.identity.display_name,
+                "role": str(role), "sup": role is Role.SUPERVISOR}
 
 
 @dataclass
@@ -207,8 +215,8 @@ class RelayState:
 
     def open(self, sid: str, identity: Identity) -> list[Out]:
         self.sessions[sid] = Session(sid, identity)
-        return [Out(sid, {"type": "hello", "discord_id": identity.discord_id,
-                          "name": identity.display_name, "role": str(identity.role)})]
+        return [Out(sid, {"type": "hello", "discord_id": identity.discord_id, "name": identity.display_name,
+                          "username": identity.username, "role": str(identity.role)})]
 
     def close(self, sid: str) -> list[Out]:
         """The socket dropped. A connected station is kept for SESSION_GRACE_S."""
@@ -278,9 +286,8 @@ class RelayState:
         """Free the session's station: announce it and release its tags."""
         outs: list[Out] = []
         station = session.station
-        public_callsign = session.public()["callsign"]
-        if session.callsign:
-            outs.append(Out("all", {"type": "session.left", "callsign": public_callsign}))
+        if session.callsign and session.public() is not None:
+            outs.append(Out("all", {"type": "session.left", "callsign": session.callsign}))
         if station:
             changed = []
             for tag in self.tags.values():
@@ -297,12 +304,13 @@ class RelayState:
 
     def _snapshot(self, session: Session) -> dict:
         sup = session.is_supervisor
-        you = session.public() | {"role": str(session.identity.role), "hidden": session.hidden,
-                                  "discord_id": session.identity.discord_id}
+        you = {"callsign": session.callsign, "frequency": session.frequency, "name": session.identity.display_name,
+               "role": str(session.identity.role), "sup": session.is_supervisor, "hidden": session.hidden,
+               "discord_id": session.identity.discord_id}
         return {
             "type": "snapshot",
             "you": you,
-            "sessions": [s.public() for s in self.sessions.values() if s.callsign],
+            "sessions": [p for s in self.sessions.values() if s.callsign and (p := s.public()) is not None],
             "tags": [_tag_dict(t) for t in self.tags.values()],
             "wallops": [w.to_dict() for w in self.wallops.values() if w.is_open] if sup else [],
             "flight_plans": [p.to_dict(sup) for p in self.plans.values()],
@@ -314,17 +322,22 @@ class RelayState:
     # --- message handlers ----------------------------------------------------
 
     def _on_connect(self, session: Session, msg) -> list[Out]:
-        if session.callsign:
+        """Take a callsign. A supervisor online as SUP may move straight to a station (or
+        re-send SUP to change hidden); anyone else must disconnect first."""
+        switching = session.on_sup_callsign and session.is_supervisor
+        if session.callsign and not switching:
             raise Refused("already_connected")
         callsign = msg.callsign.strip().upper()
         me = session.identity.discord_id
         taken = {s.callsign for s in self.sessions.values()
                  if s is not session and s.callsign and s.identity.discord_id != me}
         code = validate_connect(session.identity.role, callsign, self._known_airports, taken,
-                                self.world.unavailable_stations)
+                                self.world.unavailable_stations, session.identity.can_control)
         if code:
             raise Refused(code)
         outs: list[Out] = []
+        if switching and session.public() is not None:
+            outs.append(Out("all", {"type": "session.left", "callsign": session.callsign}))
         replaced = False
         for other in list(self.sessions.values()):
             if other is not session and other.callsign == callsign and other.identity.discord_id == me:
@@ -338,8 +351,9 @@ class RelayState:
         session.connected_at = self.clock()
         session.disconnected_at = None
         outs.append(Out(session.sid, self._snapshot(session)))
-        outs.append(Out("all", {"type": "session.updated" if replaced else "session.joined",
-                                "session": session.public()}))
+        if (public := session.public()) is not None:
+            outs.append(Out("all", {"type": "session.updated" if replaced else "session.joined",
+                                    "session": public}))
         return outs
 
     def _on_disconnect(self, session: Session, msg) -> list[Out]:
@@ -445,6 +459,20 @@ class RelayState:
                                       if normalise_callsign(t.callsign) == key and t.walloped])
         return outs
 
+    def _on_visibility_set(self, session: Session, msg) -> list[Out]:
+        """Hide/show supervisor status now: others see them join, leave or change."""
+        self._require(session, "visibility.set")
+        before = session.public()
+        session.hidden = msg.hidden
+        after = session.public()
+        outs = [Out(session.sid, {"type": "you.updated", "hidden": session.hidden})]
+        if before is not None and after is None:
+            outs.append(Out("all", {"type": "session.left", "callsign": session.callsign}))
+        elif after is not None and after != before:
+            outs.append(Out("all", {"type": "session.joined" if before is None else "session.updated",
+                                    "session": after}))
+        return outs
+
     def _on_profile_set(self, session: Session, msg) -> list[Out]:
         self._require(session, "profile.set")
         if msg.profile_id not in self.profiles:
@@ -469,20 +497,22 @@ class RelayState:
         return [Out("supervisors", {"type": "fp.updated", "plan": stored.to_dict(True)}),
                 Out("non_supervisors", {"type": "fp.updated", "plan": stored.to_dict(False)})]
 
-    def update_role(self, discord_id: str, role: Role) -> list[Out]:
+    def update_role(self, discord_id: str, role: Role, can_control: bool = True) -> list[Out]:
         outs: list[Out] = []
         for session in [s for s in self.sessions.values() if s.identity.discord_id == discord_id]:
-            if session.identity.role is role:
+            if (session.identity.role, session.identity.can_control) == (role, can_control):
                 continue
-            session.identity = replace(session.identity, role=role)
+            session.identity = replace(session.identity, role=role, can_control=can_control)
             if not session.callsign:
                 continue
-            if validate_connect(role, session.callsign, self._known_airports, set()) is not None:
+            if validate_connect(role, session.callsign, self._known_airports, set(),
+                                can_control=can_control) is not None:
                 outs.append(Out(session.sid, {"type": "kicked", "reason": "role_removed"}, close=True))
                 outs += self._end_session(session, keep_socket=False)
             else:
                 session.hidden = session.hidden and session.is_supervisor
-                outs.append(Out("all", {"type": "session.updated", "session": session.public()}))
+                if (public := session.public()) is not None:
+                    outs.append(Out("all", {"type": "session.updated", "session": public}))
         return outs
 
     def connected_discord_ids(self) -> set[str]:

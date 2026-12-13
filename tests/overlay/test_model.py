@@ -141,3 +141,23 @@ def test_heading_distance():
     assert heading_distance((0, 0), (3, 0))[0] == "090"
     assert heading_distance((0, 0), (0, 2))[0] == "180"
     assert heading_distance((0, 0), (-1, 0))[0] == "270"
+
+
+def test_supervisors_show_as_sup_rows_and_tags(world):
+    sup_only = session("SAMSUP_SUP", name="Sam", role="supervisor") | {"sup": True}
+    sup_ctr = session("IRFD_CTR", "124.850", name="Kim", role="supervisor") | {"sup": True}
+    s = state(world, sessions=[sup_only, sup_ctr, session("SOME_OBS", role="observer")])
+    rows = s.atc_rows("All ATC")
+    assert [(r.callsign, r.name, r.sup) for r in rows[:2]] == [("SUP", "Sam", True), ("IRFD_CTR", "Kim", True)]
+    assert rows[0].frequency == ""
+    assert [r.callsign for r in s.atc_rows("Relevant")][0] == "SUP"
+    assert [r.callsign for r in s.atc_rows("OBS")] == ["SOME_OBS"]
+
+
+def test_my_sup_callsign_and_state(world):
+    s = ClientState(world)
+    s.apply({"type": "hello", "discord_id": "1", "name": "Sam", "username": "sam.sup_99", "role": "supervisor"})
+    assert s.sup_callsign == "SAMSUP99_SUP" and not s.on_sup
+    s.apply(snapshot("SAMSUP99_SUP", role="supervisor"))
+    assert s.on_sup and s.station is None
+    assert state(world, "IRFD_TWR", role="supervisor").on_sup is False

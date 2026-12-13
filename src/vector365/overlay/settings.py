@@ -49,6 +49,7 @@ class Settings:
     last_callsign: str = ""
     last_frequency: str = ""
     handoff_nm: float = 2.0
+    hide_sup: bool = False   # supervisor: not listed as SUP until they take a station
     lineups: dict[str, Lineup] = field(default_factory=dict)
 
     @classmethod
@@ -64,6 +65,7 @@ class Settings:
                     last_callsign=data.get("last_callsign", ""),
                     last_frequency=data.get("last_frequency", ""),
                     handoff_nm=float(data.get("handoff_nm", 2.0)),
+                    hide_sup=bool(data.get("hide_sup", False)),
                     lineups={k: Lineup(tuple(v["area"]), v["matrix"]) for k, v in data.get("lineups", {}).items()},
                 )
             except (ValueError, KeyError, TypeError):

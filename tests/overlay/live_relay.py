@@ -11,7 +11,8 @@ from vector365.relay.config import Settings as RelaySettings
 
 DEV = RelaySettings(
     session_secret="test", public_url="http://127.0.0.1:8000", discord_client_id="", discord_client_secret="",
-    discord_guild_id="", controller_role_ids=frozenset(), supervisor_role_ids=frozenset(), bot_token="",
+    discord_guild_id="", controller_role_ids=frozenset(), supervisor_role_ids=frozenset(),
+    observer_role_ids=frozenset(), bot_token="",
     fp_channel_id="", dev_auth=True,
 )
 

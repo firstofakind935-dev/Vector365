@@ -45,6 +45,15 @@ async def run_fp_bot(settings: Settings, hub: Hub) -> None:
             await hub.run(hub.state.upsert_flight_plan, *parsed)
 
     @client.event
+    async def on_ready():
+        channel = client.get_channel(channel_id)
+        if channel is None:
+            log.error("flight-plan bot %s is online but can't see channel %s: invite it to the server and "
+                      "let it read that channel", client.user, channel_id)
+        else:
+            log.info("flight-plan bot %s is online, reading #%s", client.user, channel)
+
+    @client.event
     async def on_message(message):
         await handle(message)
 
@@ -52,4 +61,12 @@ async def run_fp_bot(settings: Settings, hub: Hub) -> None:
     async def on_message_edit(before, after):
         await handle(after)
 
-    await client.start(settings.bot_token)
+    try:
+        await client.start(settings.bot_token)
+    except discord.PrivilegedIntentsRequired:
+        log.error("flight-plan bot can't start: turn on MESSAGE CONTENT INTENT "
+                  "under Bot in the Discord developer portal, then restart the relay")
+    except discord.LoginFailure:
+        log.error("flight-plan bot can't log in: DISCORD_BOT_TOKEN is wrong (reset it under Bot)")
+    except Exception:
+        log.exception("flight-plan bot stopped")

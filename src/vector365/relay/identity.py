@@ -12,3 +12,4 @@ class Identity:
     display_name: str
     username: str
     role: Role
+    can_control: bool = True   # may take a station (supervisors need the ATC role too)

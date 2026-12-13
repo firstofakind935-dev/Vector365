@@ -82,7 +82,8 @@ def test_connect_sends_snapshot_and_announces(st):
     assert snap["unicom_frequency"] == "122.800"
     assert snap["active_profile"] == "default"
     joined = only(outs, "session.joined", to="all").msg["session"]
-    assert joined == {"callsign": "IRFD_TWR", "frequency": "121.000", "name": "Tower Tom", "role": "controller"}
+    assert joined == {"callsign": "IRFD_TWR", "frequency": "121.000", "name": "Tower Tom", "role": "controller",
+                      "sup": False}
 
 
 def test_observer_cannot_take_station(st):
@@ -109,11 +110,40 @@ def test_cannot_connect_twice(st):
     assert error_code(send(st, "c1", type="connect", callsign="IRFD_GND")) == "already_connected"
 
 
-def test_hidden_supervisor_listed_as_observer(st):
-    outs = join(st, "c3", SUP, "SAM_SUP", hidden=True)
-    assert only(outs, "session.joined").msg["session"]["callsign"] == "SAM_OBS"
-    assert only(outs, "session.joined").msg["session"]["role"] == "observer"
-    assert only(outs, "snapshot").msg["you"]["role"] == "supervisor"
+def test_supervisor_online_as_sup_is_listed_with_sup_flag(st):
+    outs = join(st, "c3", SUP, "SAMSUP_SUP")
+    pub = only(outs, "session.joined").msg["session"]
+    assert (pub["callsign"], pub["role"], pub["sup"]) == ("SAMSUP_SUP", "supervisor", True)
+
+
+def test_hidden_supervisor_is_not_listed_until_they_control(st):
+    join(st, "c1", TWR, "IRFD_TWR")
+    outs = join(st, "c3", SUP, "SAMSUP_SUP", hidden=True)
+    assert not [o for o in outs if o.msg["type"] == "session.joined"]
+    you = only(outs, "snapshot").msg["you"]
+    assert (you["callsign"], you["role"], you["hidden"]) == ("SAMSUP_SUP", "supervisor", True)
+    snap = only(join(st, "c2", APP, "IRFD_APP"), "snapshot").msg
+    assert [s["callsign"] for s in snap["sessions"]] == ["IRFD_TWR", "IRFD_APP"]
+    assert not [o for o in send(st, "c3", type="disconnect") if o.msg["type"] == "session.left"]
+    pub = only(send(st, "c3", type="connect", callsign="IRFD_CTR", hidden=True), "session.joined").msg["session"]
+    assert (pub["role"], pub["sup"]) == ("controller", False)     # controls as plain ATC
+
+
+def test_visible_supervisor_on_station_has_sup_tag(st):
+    pub = only(join(st, "c3", SUP, "IRFD_CTR"), "session.joined").msg["session"]
+    assert (pub["callsign"], pub["sup"]) == ("IRFD_CTR", True)
+
+
+def test_supervisor_switches_from_sup_to_station_without_disconnecting(st):
+    join(st, "c3", SUP, "SAMSUP_SUP")
+    outs = send(st, "c3", type="connect", callsign="IRFD_CTR")
+    assert only(outs, "session.left").msg["callsign"] == "SAMSUP_SUP"
+    assert only(outs, "session.joined").msg["session"]["callsign"] == "IRFD_CTR"
+    assert error_code(send(st, "c3", type="connect", callsign="IRFD_TWR")) == "already_connected"
+
+
+def test_hello_carries_username(st):
+    assert only(st.open("c3", SUP), "hello").msg["username"] == "samsup"
 
 
 def test_recipients(st):
@@ -387,3 +417,29 @@ def test_role_change_that_still_fits_keeps_session(st):
     outs = st.update_role("d1", Role.SUPERVISOR)
     assert not [o for o in outs if o.msg["type"] == "kicked"]
     assert st.sessions["c1"].identity.role is Role.SUPERVISOR
+
+
+def test_supervisor_without_atc_role_cannot_take_a_station(st):
+    no_atc = Identity("d9", "Sup NoAtc", "supno", Role.SUPERVISOR, can_control=False)
+    assert error_code(join(st, "c9", no_atc, "IRFD_TWR")) == "no_atc_role"
+    assert only(join(st, "c10", no_atc, "SAM_SUP"), "snapshot")
+
+
+def test_losing_atc_role_kicks_supervisor_off_station(st):
+    join(st, "c3", SUP, "IRFD_TWR")
+    outs = st.update_role("d3", Role.SUPERVISOR, can_control=False)
+    assert only(outs, "kicked", to="c3").msg["reason"] == "role_removed"
+
+
+def test_supervisor_hides_and_shows_without_reconnecting(st):
+    join(st, "c1", TWR, "IRFD_TWR")
+    join(st, "c3", SUP, "SAMSUP_SUP")
+    outs = send(st, "c3", type="visibility.set", hidden=True)
+    assert only(outs, "session.left", to="all").msg["callsign"] == "SAMSUP_SUP"
+    assert only(outs, "you.updated", to="c3").msg["hidden"] is True
+    outs = send(st, "c3", type="visibility.set", hidden=False)
+    assert only(outs, "session.joined").msg["session"]["sup"] is True
+    send(st, "c3", type="connect", callsign="IRFD_CTR")
+    outs = send(st, "c3", type="visibility.set", hidden=True)   # on a station: now plain ATC
+    assert only(outs, "session.updated").msg["session"]["sup"] is False
+    assert error_code(send(st, "c1", type="visibility.set", hidden=True)) == "forbidden"

@@ -118,10 +118,16 @@ class ForceDisconnect(_Msg):
     callsign: str
 
 
+class VisibilitySet(_Msg):
+    """Supervisor: hide or show their supervisor status, straight away."""
+    type: Literal["visibility.set"]
+    hidden: bool
+
+
 Incoming = Annotated[
     Union[Connect, Disconnect, Heartbeat, Sightings, TagCreate, TagEdit, TagRemove, Assume, Release,
           HeadingAssign, HandoffOffer, HandoffAccept, HandoffRefuse, WallopCreate, WallopAck, WallopResolve,
-          ProfileSet, ForceDisconnect],
+          ProfileSet, ForceDisconnect, VisibilitySet],
     Field(discriminator="type"),
 ]
 _ADAPTER: TypeAdapter = TypeAdapter(Incoming)

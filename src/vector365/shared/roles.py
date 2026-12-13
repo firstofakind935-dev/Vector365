@@ -22,6 +22,7 @@ PERMISSIONS: dict[str, frozenset[Role]] = {
     "wallop.resolve": _SUP,
     "wallop.view": _SUP,
     "profile.set": _SUP,
+    "visibility.set": _SUP,
     "force_disconnect": _SUP,
     "pilot_identity.view": _SUP,
 }

@@ -66,14 +66,15 @@ class TokenSigner:
 
     def sign(self, identity: Identity) -> str:
         return self._seal({"id": identity.discord_id, "name": identity.display_name, "user": identity.username,
-                           "role": str(identity.role), "exp": self._clock() + TOKEN_TTL_S})
+                           "role": str(identity.role), "ctl": identity.can_control,
+                           "exp": self._clock() + TOKEN_TTL_S})
 
     def verify(self, token: str) -> Identity | None:
         p = self._open(token)
         if p is None or "id" not in p:
             return None
         try:
-            return Identity(p["id"], p["name"], p["user"], Role(p["role"]))
+            return Identity(p["id"], p["name"], p["user"], Role(p["role"]), bool(p.get("ctl", True)))
         except (KeyError, ValueError):
             return None
 
@@ -85,19 +86,30 @@ class TokenSigner:
         return p.get("port") if p else None
 
 
-def role_from_member(member: dict, settings: Settings) -> Role:
+def access_from_member(member: dict, settings: Settings) -> tuple[Role, bool] | None:
+    """(role, may take a station) from the member's Discord roles, or None if they have no
+    vector365 role. Supervisor wins over ATC; a supervisor only controls with the ATC role
+    too. With no observer roles configured, any server member may observe."""
     roles = set(member.get("roles", []))
+    atc = bool(roles & settings.controller_role_ids)
     if roles & settings.supervisor_role_ids:
-        return Role.SUPERVISOR
-    if roles & settings.controller_role_ids:
-        return Role.CONTROLLER
-    return Role.OBSERVER
+        return Role.SUPERVISOR, atc
+    if atc:
+        return Role.CONTROLLER, True
+    if not settings.observer_role_ids or roles & settings.observer_role_ids:
+        return Role.OBSERVER, False
+    return None
 
 
-def identity_from_member(member: dict, role: Role) -> Identity:
+def role_from_member(member: dict, settings: Settings) -> Role | None:
+    access = access_from_member(member, settings)
+    return access[0] if access else None
+
+
+def identity_from_member(member: dict, role: Role, can_control: bool = True) -> Identity:
     user = member["user"]
     name = member.get("nick") or user.get("global_name") or user["username"]
-    return Identity(str(user["id"]), name, user["username"], role)
+    return Identity(str(user["id"]), name, user["username"], role, can_control)
 
 
 class DiscordApi(Protocol):
@@ -163,14 +175,18 @@ def auth_router(settings: Settings, signer: TokenSigner, discord: DiscordApi) ->
         member = await discord.member_via_user(access, settings.discord_guild_id)
         if member is None:
             return _page("Not a member", "You need to be in the community Discord server to use vector365.", 403)
-        identity = identity_from_member(member, role_from_member(member, settings))
+        access = access_from_member(member, settings)
+        if access is None:
+            return _page("No access", "Your Discord roles don't include vector365 access (ATC, supervisor "
+                         "or observer). Ask a supervisor.", 403)
+        identity = identity_from_member(member, *access)
         token = signer.sign(identity)
         return RedirectResponse(f"http://127.0.0.1:{port}/callback?{urlencode({'token': token})}")
 
     @router.get("/auth/dev-token")
-    async def dev_token(discord_id: str, name: str, role: Role):
+    async def dev_token(discord_id: str, name: str, role: Role, can_control: bool = True):
         if not settings.dev_auth:
             raise HTTPException(status_code=404)
-        return {"token": signer.sign(Identity(discord_id, name, name, role))}
+        return {"token": signer.sign(Identity(discord_id, name, name, role, can_control))}
 
     return router

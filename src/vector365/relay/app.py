@@ -17,7 +17,7 @@ from vector365.shared.messages import parse_incoming
 from vector365.shared.roles import Role
 from vector365.shared.world import World
 
-from .auth import DiscordApi, HttpDiscordApi, TokenSigner, auth_router, role_from_member
+from .auth import DiscordApi, HttpDiscordApi, TokenSigner, access_from_member, auth_router
 from .config import Settings
 from .state import Out, RelayState
 
@@ -80,8 +80,9 @@ def create_app(settings: Settings | None = None, discord: DiscordApi | None = No
                 except Exception:  # Discord hiccup: keep the current role, try again next round
                     log.warning("role refresh failed for %s", discord_id, exc_info=True)
                     continue
-                role = role_from_member(member, settings) if member else Role.OBSERVER
-                await hub.run(state.update_role, discord_id, role)
+                access = access_from_member(member, settings) if member else None
+                role, can_control = access or (Role.OBSERVER, False)
+                await hub.run(state.update_role, discord_id, role, can_control)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

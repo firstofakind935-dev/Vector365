@@ -84,6 +84,7 @@ class CaptureWorker:
         self.latest: EngineResult | None = None
         self.error: str | None = None
         self.frame_ms = 0.0
+        self.paused = False   # screenshot mode: our windows are in the capture, so stop reading it
 
     # --- UI thread ---------------------------------------------------------------
 
@@ -136,7 +137,7 @@ class CaptureWorker:
         while not self._stop.is_set():
             started = time.perf_counter()
             rect = self._rect
-            if rect is None:
+            if rect is None or self.paused:
                 self._stop.wait(0.05)
                 continue
             try:
