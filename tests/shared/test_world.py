@@ -105,3 +105,9 @@ def test_every_tower_only_airport_hides_ground_and_delivery(world):
     for icao in ("IBAR", "IBLT", "IBTH", "IDCS", "IGAR", "IHEN", "IIAB", "IJAF", "ILKL", "IPAP", "ISCM", "ISKP"):
         assert f"{icao}_TWR" in opts and f"{icao}_GND" not in opts and f"{icao}_DEL" not in opts, icao
     assert {"IRFD_GND", "IRFD_DEL", "ILAR_GND", "ILAR_DEL", "ISAU_GND"} <= opts   # these have ground
+
+
+def test_obscure_airfields_without_stations_are_gone(world):
+    assert not {"ITRN", "OWO", "SHV", "TVO"} & set(world.airports)
+    staffed = {cs.rpartition("_")[0] for cs in world.frequencies}
+    assert set(world.airports) <= staffed

@@ -42,6 +42,12 @@ def test_convert_airports_keeps_chart_only_airports_out_and_spy_only_in():
     assert out == [{"icao": "SHV", "name": "Shv", "x": 1.0, "y": 1.0, "runways": []}]
 
 
+def test_convert_airports_leaves_out_airfields_without_stations():
+    spy = {"airports": [{"icao": "IRFD", "name": "Rockford", "x": 0, "y": 0},
+                        {"icao": "OWO", "name": "Waterloo", "x": 0, "y": 0}]}
+    assert [a["icao"] for a in convert_airports(spy, {}, staffed={"IRFD"})] == ["IRFD"]
+
+
 def test_convert_stations_maps_positions_and_centres():
     freqs = [
         {"station": "IRCC", "frequency": "124.850", "callsign": "Rockford Center"},

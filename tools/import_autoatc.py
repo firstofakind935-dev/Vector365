@@ -67,9 +67,13 @@ def _heading(text: str) -> int:
     return int(re.sub(r"\D", "", text) or 0) % 360
 
 
-def convert_airports(spy: dict, charts: dict[str, dict]) -> list[dict]:
+def convert_airports(spy: dict, charts: dict[str, dict], staffed: set[str] | None = None) -> list[dict]:
+    """staffed: airports with at least one station in the frequency list. Others (obscure
+    airfields such as Waterloo, Tavaro or Sea Haven) are left out when it's given."""
     out = []
     for ap in spy["airports"]:
+        if staffed is not None and ap["icao"] not in staffed:
+            continue
         chart = charts.get(ap["icao"], {})
         out.append({
             "icao": ap["icao"],
@@ -150,9 +154,11 @@ def main() -> int:
         print(f"wrote {name}")
 
     write("sectors.json", convert_sectors(spy))
-    write("airports.json", convert_airports(spy, charts))
+    stations = convert_stations(freqs)
+    staffed = {st["callsign"].rpartition("_")[0] for st in stations["stations"]}
+    write("airports.json", convert_airports(spy, charts, staffed))
     write("navaids.json", convert_navaids(spy))
-    write("stations.json", convert_stations(freqs))
+    write("stations.json", stations)
     write("game_frame.json", game_frame)
     (OUT / "24SPY-NOTICE.md").write_text(
         build_notice(fetch(RAW + NOTICE_PATH), spy["meta"]["sourceCommit"]), encoding="utf-8")

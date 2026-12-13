@@ -287,13 +287,6 @@
   ]
  },
  {
-  "icao": "ITRN",
-  "name": "Training Centre",
-  "x": 21.0958,
-  "y": 24.1292,
-  "runways": []
- },
- {
   "icao": "IJAF",
   "name": "Al Najaf",
   "x": 35.8458,
@@ -347,31 +340,5 @@
     "heading": 51
    }
   ]
- },
- {
-  "icao": "SHV",
-  "name": "Sea Haven Seaplane Base",
-  "x": 29.05,
-  "y": 8.375,
-  "runways": [
-   {
-    "designator": "4",
-    "heading": 43
-   }
-  ]
- },
- {
-  "icao": "OWO",
-  "name": "Waterloo",
-  "x": 19.6792,
-  "y": 18.8167,
-  "runways": []
- },
- {
-  "icao": "TVO",
-  "name": "Tavaro Seabase",
-  "x": 8.7417,
-  "y": 14.5292,
-  "runways": []
  }
 ]
