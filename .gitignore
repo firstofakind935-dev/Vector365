@@ -9,3 +9,8 @@ dist/
 
 # relay secrets (Discord client secret, bot token)
 relay.env
+
+# PyInstaller output
+build/
+dist/
+*.spec
