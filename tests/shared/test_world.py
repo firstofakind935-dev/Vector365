@@ -108,6 +108,7 @@ def test_every_tower_only_airport_hides_ground_and_delivery(world):
 
 
 def test_obscure_airfields_without_stations_are_gone(world):
-    assert not {"ITRN", "OWO", "SHV", "TVO"} & set(world.airports)
+    assert not {"OWO", "SHV", "TVO"} & set(world.airports)
+    assert "ITRN" in world.airports                     # Training Centre stays
     staffed = {cs.rpartition("_")[0] for cs in world.frequencies}
-    assert set(world.airports) <= staffed
+    assert set(world.airports) - staffed == {"ITRN"}

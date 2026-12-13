@@ -287,6 +287,13 @@
   ]
  },
  {
+  "icao": "ITRN",
+  "name": "Training Centre",
+  "x": 21.0958,
+  "y": 24.1292,
+  "runways": []
+ },
+ {
   "icao": "IJAF",
   "name": "Al Najaf",
   "x": 35.8458,

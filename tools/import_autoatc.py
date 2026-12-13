@@ -31,6 +31,9 @@ CENTRE_STATIONS = {
     "IZOL": "IZCC", "ISAU": "EGCC", "IBTH": "IBCC", "ISKP": "ISCC",
 }
 UNICOM_FREQUENCY = "122.800"
+# Airfields kept even without a station of their own: ITRN (Training Centre), worked by
+# Training Control, which usually rides with Rockford Center.
+KEEP_AIRPORTS = {"ITRN"}
 
 
 def fetch(url: str) -> str:
@@ -69,10 +72,11 @@ def _heading(text: str) -> int:
 
 def convert_airports(spy: dict, charts: dict[str, dict], staffed: set[str] | None = None) -> list[dict]:
     """staffed: airports with at least one station in the frequency list. Others (obscure
-    airfields such as Waterloo, Tavaro or Sea Haven) are left out when it's given."""
+    airfields such as Waterloo, Tavaro or Sea Haven) are left out when it's given, except
+    KEEP_AIRPORTS."""
     out = []
     for ap in spy["airports"]:
-        if staffed is not None and ap["icao"] not in staffed:
+        if staffed is not None and ap["icao"] not in staffed and ap["icao"] not in KEEP_AIRPORTS:
             continue
         chart = charts.get(ap["icao"], {})
         out.append({
