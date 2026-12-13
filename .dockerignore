@@ -1,0 +1,7 @@
+relay.env
+.venv
+.git
+tests
+tools
+docs
+**/__pycache__

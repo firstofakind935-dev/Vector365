@@ -13,7 +13,7 @@ from pathlib import Path
 
 from vector365.shared.grid import Similarity
 
-DEFAULT_RELAY = "http://127.0.0.1:8000"
+DEFAULT_RELAY = "https://vector365-production.up.railway.app"
 
 
 def app_dir() -> Path:
