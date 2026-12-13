@@ -291,5 +291,9 @@
    "name": "Carrier Apron"
   }
  ],
- "unicom_frequency": "122.800"
+ "unicom_frequency": "122.800",
+ "unavailable": [
+  "ILKL_DEL",
+  "ILKL_GND"
+ ]
 }

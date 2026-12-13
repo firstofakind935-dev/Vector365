@@ -85,3 +85,15 @@ def test_connect_box_offers_apron_only_where_there_is_one(world):
     opts = station_options(world)
     assert "ISAU_APRON" in opts and "ISAU_GND" in opts
     assert "IRFD_APRON" not in opts
+
+
+def test_lukla_has_only_a_tower(world):
+    from vector365.overlay.ui.panels import station_options
+    from vector365.shared.roles import Role
+    from vector365.shared.stations import validate_connect
+    opts = station_options(world)
+    assert "ILKL_TWR" in opts and "ILKL_GND" not in opts and "ILKL_DEL" not in opts
+    known = set(world.airports)
+    for cs in ("ILKL_GND", "ILKL_DEL"):
+        assert validate_connect(Role.CONTROLLER, cs, known, set(), world.unavailable_stations) == "no_such_station"
+    assert validate_connect(Role.CONTROLLER, "ILKL_TWR", known, set(), world.unavailable_stations) is None

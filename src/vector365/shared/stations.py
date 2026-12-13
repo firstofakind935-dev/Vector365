@@ -179,8 +179,10 @@ def sort_top_down(callsigns: list[str], airport_fir: dict[str, str | None]) -> l
     return sorted(callsigns, key=key)
 
 
-def validate_connect(role: Role, callsign: str, known_airports: set[str], taken: set[str]) -> str | None:
-    """Error code if this role may not connect with this callsign, else None."""
+def validate_connect(role: Role, callsign: str, known_airports: set[str], taken: set[str],
+                     unavailable: frozenset[str] = frozenset()) -> str | None:
+    """Error code if this role may not connect with this callsign, else None.
+    unavailable: stations that don't exist at an otherwise known airport (e.g. ILKL_GND)."""
     try:
         cs = parse_callsign(callsign)
     except ValueError:
@@ -190,6 +192,8 @@ def validate_connect(role: Role, callsign: str, known_airports: set[str], taken:
             return "role_not_allowed"
         if cs.icao not in known_airports:
             return "unknown_airport"
+        if cs.raw in unavailable:
+            return "no_such_station"
     elif cs.kind is Kind.SUPERVISOR and role is not Role.SUPERVISOR:
         return "role_not_allowed"
     if cs.raw in taken:

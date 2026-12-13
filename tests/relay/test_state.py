@@ -89,6 +89,11 @@ def test_observer_cannot_take_station(st):
     assert error_code(join(st, "c4", OBS, "IRFD_TWR")) == "role_not_allowed"
 
 
+def test_position_the_airport_does_not_have_is_refused(st):
+    assert error_code(join(st, "c1", TWR, "ILKL_GND")) == "no_such_station"
+    assert only(join(st, "c2", TWR, "ILKL_TWR"), "snapshot")
+
+
 def test_duplicate_callsign_refused(st):
     join(st, "c1", TWR, "IRFD_TWR")
     assert error_code(join(st, "c2", APP, "IRFD_TWR")) == "callsign_taken"

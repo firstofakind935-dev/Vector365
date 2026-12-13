@@ -57,6 +57,7 @@ def test_convert_stations_maps_positions_and_centres():
         {"callsign": "ISAU_APRON", "frequency": "130.885", "name": "Sauthemptona Apron"},
     ]   # oceanic (Shanwick/Gander) still left out
     assert out["unicom_frequency"] == "122.800"
+    assert out["unavailable"] == ["ILKL_DEL", "ILKL_GND"]
 
 
 def test_convert_navaids_keeps_waypoints_and_vors_in_grid_nm():

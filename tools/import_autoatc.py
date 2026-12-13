@@ -31,6 +31,8 @@ CENTRE_STATIONS = {
     "IZOL": "IZCC", "ISAU": "EGCC", "IBTH": "IBCC", "ISKP": "ISCC",
 }
 UNICOM_FREQUENCY = "122.800"
+# Positions that don't exist at an otherwise known airport: not offered, not connectable.
+UNAVAILABLE_STATIONS = ["ILKL_DEL", "ILKL_GND"]
 
 
 def fetch(url: str) -> str:
@@ -103,7 +105,7 @@ def convert_stations(freqs: list[dict]) -> dict:
                 continue
             callsign = f"{parts[0]}_{parts[1]}"
         stations.append({"callsign": callsign, "frequency": f["frequency"], "name": f["callsign"]})
-    return {"stations": stations, "unicom_frequency": UNICOM_FREQUENCY}
+    return {"stations": stations, "unicom_frequency": UNICOM_FREQUENCY, "unavailable": UNAVAILABLE_STATIONS}
 
 
 def build_notice(autoatc_notice: str, source_commit: str) -> str:

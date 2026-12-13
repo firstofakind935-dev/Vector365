@@ -64,6 +64,7 @@ ERROR_MESSAGES = {
     "bad_callsign": "That callsign isn't valid.",
     "role_not_allowed": "Your role can't use that callsign.",
     "unknown_airport": "Unknown airport.",
+    "no_such_station": "That airport doesn't have that position.",
     "callsign_taken": "Someone already holds that callsign.",
     "callsign_in_use": "There's already a tag with that callsign.",
     "forbidden": "Your role can't do that.",
@@ -319,7 +320,8 @@ class RelayState:
         me = session.identity.discord_id
         taken = {s.callsign for s in self.sessions.values()
                  if s is not session and s.callsign and s.identity.discord_id != me}
-        code = validate_connect(session.identity.role, callsign, self._known_airports, taken)
+        code = validate_connect(session.identity.role, callsign, self._known_airports, taken,
+                                self.world.unavailable_stations)
         if code:
             raise Refused(code)
         outs: list[Out] = []

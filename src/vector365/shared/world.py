@@ -46,6 +46,7 @@ class World:
     unicom_frequency: str
     grid_from_game: Similarity
     navaids: tuple[Navaid, ...] = ()
+    unavailable_stations: frozenset[str] = frozenset()   # e.g. ILKL_GND: Lukla only has a tower
 
     @classmethod
     def load(cls) -> World:
@@ -65,6 +66,7 @@ class World:
             station_names={s["callsign"]: s["name"] for s in stations["stations"]},
             unicom_frequency=stations["unicom_frequency"],
             grid_from_game=Similarity.from_matrix(_load("game_frame.json")["gridFromGame"]),
+            unavailable_stations=frozenset(stations.get("unavailable", ())),
             navaids=tuple(Navaid(n["id"], n["type"], n["x"], n["y"]) for n in _load("navaids.json")),
         )
 

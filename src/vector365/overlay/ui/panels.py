@@ -54,6 +54,8 @@ def station_options(world: World) -> list[str]:
         for pos in Pos:
             if pos in (Pos.DEP, Pos.APP, Pos.CTR) and fir != icao and not world.frequency(f"{icao}_{pos.name}"):
                 continue
+            if f"{icao}_{pos.name}" in world.unavailable_stations:
+                continue
             if pos is Pos.APRON and not world.frequency(f"{icao}_APRON"):
                 continue   # only airports with their own apron station
             out.append(f"{icao}_{pos.name}")
