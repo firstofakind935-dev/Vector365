@@ -31,8 +31,6 @@ CENTRE_STATIONS = {
     "IZOL": "IZCC", "ISAU": "EGCC", "IBTH": "IBCC", "ISKP": "ISCC",
 }
 UNICOM_FREQUENCY = "122.800"
-# Positions that don't exist at an otherwise known airport: not offered, not connectable.
-UNAVAILABLE_STATIONS = ["ILKL_DEL", "ILKL_GND"]
 
 
 def fetch(url: str) -> str:
@@ -105,7 +103,18 @@ def convert_stations(freqs: list[dict]) -> dict:
                 continue
             callsign = f"{parts[0]}_{parts[1]}"
         stations.append({"callsign": callsign, "frequency": f["frequency"], "name": f["callsign"]})
-    return {"stations": stations, "unicom_frequency": UNICOM_FREQUENCY, "unavailable": UNAVAILABLE_STATIONS}
+    return {"stations": stations, "unicom_frequency": UNICOM_FREQUENCY, "unavailable": unavailable_stations(stations)}
+
+
+def unavailable_stations(stations: list[dict]) -> list[str]:
+    """DEL and GND at tower-only airports (a TWR but neither GND nor DEL in the frequency list):
+    not offered in the connect box and refused by the relay."""
+    positions: dict[str, set[str]] = {}
+    for st in stations:
+        icao, _, pos = st["callsign"].rpartition("_")
+        positions.setdefault(icao, set()).add(pos)
+    return sorted(f"{icao}_{pos}" for icao, have in positions.items()
+                  if "TWR" in have and not have & {"GND", "DEL"} for pos in ("DEL", "GND"))
 
 
 def build_notice(autoatc_notice: str, source_commit: str) -> str:

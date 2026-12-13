@@ -3,6 +3,7 @@ from tools.import_autoatc import (
     convert_navaids,
     convert_sectors,
     convert_stations,
+    unavailable_stations,
     parse_js_export,
 )
 
@@ -57,7 +58,7 @@ def test_convert_stations_maps_positions_and_centres():
         {"callsign": "ISAU_APRON", "frequency": "130.885", "name": "Sauthemptona Apron"},
     ]   # oceanic (Shanwick/Gander) still left out
     assert out["unicom_frequency"] == "122.800"
-    assert out["unavailable"] == ["ILKL_DEL", "ILKL_GND"]
+    assert out["unavailable"] == []        # no tower-only airport in this list
 
 
 def test_convert_navaids_keeps_waypoints_and_vors_in_grid_nm():
@@ -70,3 +71,10 @@ def test_convert_navaids_keeps_waypoints_and_vors_in_grid_nm():
         {"id": "ENDER", "type": "waypoint", "x": 2.0, "y": 1.0},
         {"id": "RFD", "type": "vor", "x": 1.0, "y": 3.0},
     ]
+
+
+def test_tower_only_airports_get_no_ground_or_delivery():
+    st = [{"callsign": c} for c in ("IRFD_TWR", "IRFD_GND", "ILKL_TWR", "ILAR_TWR", "ILAR_GND", "ISAU_TWR",
+                                    "ISAU_APRON", "IRFD_CTR")]
+    # ILAR has GND (no DEL): not tower-only. ISAU's apron doesn't count as ground.
+    assert unavailable_stations(st) == ["ILKL_DEL", "ILKL_GND", "ISAU_DEL", "ISAU_GND"]

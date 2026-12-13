@@ -97,3 +97,11 @@ def test_lukla_has_only_a_tower(world):
     for cs in ("ILKL_GND", "ILKL_DEL"):
         assert validate_connect(Role.CONTROLLER, cs, known, set(), world.unavailable_stations) == "no_such_station"
     assert validate_connect(Role.CONTROLLER, "ILKL_TWR", known, set(), world.unavailable_stations) is None
+
+
+def test_every_tower_only_airport_hides_ground_and_delivery(world):
+    from vector365.overlay.ui.panels import station_options
+    opts = set(station_options(world))
+    for icao in ("IBAR", "IBLT", "IBTH", "IDCS", "IGAR", "IHEN", "IIAB", "IJAF", "ILKL", "IPAP", "ISCM", "ISKP"):
+        assert f"{icao}_TWR" in opts and f"{icao}_GND" not in opts and f"{icao}_DEL" not in opts, icao
+    assert {"IRFD_GND", "IRFD_DEL", "ILAR_GND", "ILAR_DEL", "ISAU_GND"} <= opts   # these have ground
