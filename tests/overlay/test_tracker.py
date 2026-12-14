@@ -1,3 +1,4 @@
+import math
 from vector365.overlay.vision.blips import Blip
 from vector365.overlay.vision.tracker import LocalTracker
 from vector365.shared.grid import Similarity
@@ -73,3 +74,45 @@ def test_far_jump_is_a_new_track():
     tracks = tr.update([b(300, 300)], STILL)
     assert t.id not in {x.id for x in tr.visible()}
     assert len(tracks) == 2  # old one coasting (missed), new one visible
+
+
+def _fly(tr, frames, start_a, start_c, va, vc, merge_within=4.0):
+    """Two aircraft flying straight; within `merge_within` px they show as one blob."""
+    ax, ay = start_a
+    cx, cy = start_c
+    out = None
+    for _ in range(frames):
+        ax, ay, cx, cy = ax + va[0], ay + va[1], cx + vc[0], cy + vc[1]
+        if math.dist((ax, ay), (cx, cy)) < merge_within:
+            out = tr.update([b((ax + cx) / 2, (ay + cy) / 2, area=80)], STILL)
+        else:
+            out = tr.update([b(ax, ay), b(cx, cy)], STILL)
+    return out, (ax, ay), (cx, cy)
+
+
+def test_crossing_aircraft_keep_their_own_tag():
+    """Head-on, passing through each other: each track stays with the aircraft going its way."""
+    tr = LocalTracker()
+    a, c = tr.update([b(100, 100), b(140, 100)], STILL)
+    tracks, pa, pc = _fly(tr, 40, (100, 100), (140, 100), (1.0, 0.0), (-1.0, 0.0))
+    by_id = {t.id: (t.x, t.y) for t in tracks}
+    assert math.dist(by_id[a.id], pa) < 2 and math.dist(by_id[c.id], pc) < 2
+    assert not tr.get(a.id).uncertain and not tr.get(c.id).uncertain
+
+
+def test_crossing_at_an_angle_keeps_tags():
+    tr = LocalTracker()
+    a, c = tr.update([b(100, 100), b(100, 140)], STILL)
+    tracks, pa, pc = _fly(tr, 40, (100, 100), (100, 140), (0.8, 0.8), (0.8, -0.8))
+    by_id = {t.id: (t.x, t.y) for t in tracks}
+    assert math.dist(by_id[a.id], pa) < 2 and math.dist(by_id[c.id], pc) < 2
+
+
+def test_velocity_survives_a_map_zoom():
+    tr = LocalTracker()
+    (t,) = tr.update([b(100, 100)], STILL)
+    for i in range(1, 30):
+        tr.update([b(100 + i, 100)], STILL)
+    zoom = Similarity(2.0, 0.0, -100.0, -100.0)         # map zoomed 2x about (100, 100)
+    (t2,) = tr.update([b(2 * 130 - 100 + 2, 100)], zoom)
+    assert t2.id == t.id and tr.get(t.id).vx > 1.5       # on-screen speed doubled

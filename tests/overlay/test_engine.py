@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from tests.overlay.conftest import paint_plane
-from vector365.overlay.vision.engine import VisionEngine
+from vector365.overlay.vision.engine import MAX_UNREADABLE, VisionEngine
 from vector365.overlay.vision.view import ViewModel
 from vector365.overlay.vision.viewtrack import FrameDelta
 from vector365.shared.grid import Similarity
@@ -92,13 +92,30 @@ def test_engine_lost_on_garbage_frame_sends_nothing(minimap):
     engine.process(frame(minimap, 300, 250, [(420, 380)]))
     noise = np.random.default_rng(3).integers(0, 255, (SIZE, SIZE, 3), dtype=np.uint8)
     r = engine.process(noise)
+    assert not r.lost and r.sightings == []      # one bad frame: retry, send nothing
+    for _ in range(MAX_UNREADABLE):
+        r = engine.process(noise)
     assert r.lost and r.sightings == []
+
+
+def test_engine_recovers_after_a_few_unreadable_frames(minimap):
+    """A blurry frame mid-zoom: keep the last readable frame and pick up again from it."""
+    engine = locked_engine(300, 250)
+    engine.process(frame(minimap, 300, 250, [(420, 380)]))
+    noise = np.random.default_rng(3).integers(0, 255, (SIZE, SIZE, 3), dtype=np.uint8)
+    for _ in range(3):
+        engine.process(noise)
+    r = engine.process(frame(minimap, 320, 260, [(420, 380)]))   # panned meanwhile
+    assert not r.lost
+    assert [(round(x / NM_PER_PX), round(y / NM_PER_PX)) for _, x, y in r.sightings] == [(420, 380)]
 
 
 def test_recentre_resumes_from_reference(minimap):
     engine = locked_engine(300, 250)
     engine.process(frame(minimap, 300, 250, []))
-    engine.process(np.random.default_rng(3).integers(0, 255, (SIZE, SIZE, 3), dtype=np.uint8))
+    for _ in range(MAX_UNREADABLE + 1):
+        engine.process(np.random.default_rng(3).integers(0, 255, (SIZE, SIZE, 3), dtype=np.uint8))
+    assert engine.view.lost
     engine.recentre()
     r = engine.process(frame(minimap, 300, 250, [(420, 380)]))  # user put the map back on the saved view
     assert not r.lost

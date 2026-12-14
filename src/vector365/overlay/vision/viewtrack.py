@@ -71,10 +71,11 @@ class FrameDelta:
 
 class FrameTracker:
     def __init__(self, work_size: int = 256, max_zoom: float = 1.6, coarse_steps: int = 21,
-                 min_confidence: float = 0.25, quick_accept: float = 0.5):
+                 min_confidence: float = 0.25, quick_accept: float = 0.5, small_zoom_check: float = 0.999):
         self.work_size = work_size
         self.min_confidence = min_confidence
         self.quick_accept = quick_accept
+        self.small_zoom_check = small_zoom_check   # a scale-1 peak below this: try small zooms
         lo, hi = math.log(1 / max_zoom), math.log(max_zoom)
         self.coarse = np.exp(np.linspace(lo, hi, coarse_steps))
         self.coarse_step = (hi - lo) / (coarse_steps - 1)
@@ -166,6 +167,13 @@ class FrameTracker:
             return scale, result
 
         best_scale, best = 1.0, score(1.0)
+        if self.quick_accept <= best[2] < self.small_zoom_check:
+            # looks like a pan, but a small zoom step (mid-animation, ~5%) also correlates
+            # well at scale 1: check nearby scales, or the zoom error adds up frame by frame
+            step = self.coarse_step
+            near = max(((sc, score(sc)) for sc in (math.exp(-step), math.exp(step))), key=lambda c: c[1][2])
+            if near[1][2] > best[2]:   # a pan stops here (2 extra scores); a zoom refines
+                best_scale, best = refine(near[0], near[1], step, 3)
         if best[2] < self.quick_accept:  # not a plain pan
             done = False
             if self._last_zoom != 1.0:   # still scrolling? the zoom step is usually the same

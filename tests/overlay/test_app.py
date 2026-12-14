@@ -595,3 +595,12 @@ def test_canvas_double_click_and_drag_releases_a_vector(qapp, world):
     QTest.qWait(QApplication.styleHints().mouseDoubleClickInterval() + 150)
     assert singles == []
     canvas.close()
+
+
+def test_tag_shows_plan_line_under_callsign(qapp, overlay):
+    app = overlay
+    tv, _ = _tagged_and_assumed(qapp, app)
+    app.state.plans["DAL68"] = {"key": "DAL68", "callsign": "DAL68", "flight_level": "350",
+                                "departing": "IRFD", "arriving": "ITKO"}
+    drawn = [t for t in app.build_scene().tags if t.label == "DAL68"]
+    assert drawn and drawn[0].plan == "FL350 IRFD-ITKO"

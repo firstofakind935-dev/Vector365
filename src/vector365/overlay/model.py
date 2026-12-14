@@ -351,3 +351,17 @@ class ClientState:
 
     def walloped_callsigns(self) -> set[str]:
         return {normalise_callsign(w["callsign"]) for w in self.wallops.values() if w["status"] != "resolved"}
+
+
+def plan_summary(plan: dict | None) -> str:
+    """The tag's second line from a filed flight plan: cruise level, departure, arrival,
+    e.g. "FL350 IRFD-ITKO". Empty when there's no plan."""
+    if not plan:
+        return ""
+    level = " ".join(str(plan.get("flight_level") or "").split()).upper()
+    if level.isdigit() and len(level) <= 3:
+        level = "FL" + level.zfill(3)
+    dep = " ".join(str(plan.get("departing") or "").split())[:12]
+    arr = " ".join(str(plan.get("arriving") or "").split())[:12]
+    route = f"{dep or '?'}-{arr or '?'}" if dep or arr else ""
+    return " ".join(part for part in (level[:8], route) if part)

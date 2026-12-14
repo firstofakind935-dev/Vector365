@@ -104,6 +104,7 @@ class Session:
     hidden: bool = False
     connected_at: float = 0.0
     disconnected_at: float | None = None
+    matches: dict[str, str] = field(default_factory=dict)   # this overlay's local_id -> tag_id
 
     @property
     def station(self) -> str | None:
@@ -366,7 +367,8 @@ class RelayState:
         self._require(session, "sightings")
         now = self.clock()
         matches = match_sightings({t.id: (t.x, t.y) for t in self.tags.values()},
-                                  [(s.local_id, s.x, s.y) for s in msg.items])
+                                  [(s.local_id, s.x, s.y) for s in msg.items], keep=session.matches)
+        session.matches = dict(matches)
         by_local = {s.local_id: s for s in msg.items}
         moved = [replace(self.tags[tag_id], x=by_local[local].x, y=by_local[local].y, last_seen=now,
                          last_seen_by=session.identity.discord_id)
@@ -378,6 +380,7 @@ class RelayState:
             raise Refused("callsign_in_use")
         tag = create_tag(session.actor(), self._new_id(), msg.callsign, msg.x, msg.y, self.clock())
         tag = replace(tag, walloped=self._has_open_wallop(tag.callsign))
+        session.matches[msg.local_id] = tag.id
         return ([Out(session.sid, {"type": "sightings.result", "matches": {msg.local_id: tag.id}})]
                 + self._store_tags([tag]))
 

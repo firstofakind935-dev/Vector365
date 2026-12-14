@@ -22,6 +22,7 @@ from .viewtrack import FrameDelta, FrameTracker, Prepared, prepare_rgb
 
 
 WHEEL_MIN, WHEEL_MAX = 1.05, 2.0
+MAX_UNREADABLE = 10   # frames in a row the map can't be read before the view counts as lost
 
 
 class WheelLearner:
@@ -63,6 +64,7 @@ class VisionEngine:
         self._mouse_lock = threading.Lock()
         self._mouse: Similarity | None = None
         self._ticks = 0
+        self._unreadable = 0   # frames in a row compared against the last readable one
 
     def add_mouse(self, motion: Similarity, ticks: int) -> None:
         """Called from the UI thread: map motion seen through the mouse since the last frame."""
@@ -82,12 +84,19 @@ class VisionEngine:
         frame already contains it, so using both would count it twice."""
         mouse, ticks = self._take_mouse()
         if not delta.ok and mouse is not None and self.view.active:
+            self._unreadable = 0
             self.view.apply_motion(mouse)
             return mouse
-        self.view.apply(delta)
         if delta.ok:
+            self._unreadable = 0
+            self.view.apply(delta)
             self.wheel.add(delta.scale, ticks)
             return delta.as_similarity()
+        # one blurry frame mid-zoom shouldn't lose the view: keep comparing against the last
+        # readable frame for a few frames, and only then give up
+        self._unreadable += 1
+        if self._unreadable > MAX_UNREADABLE:
+            self.view.apply(delta)
         return Similarity.identity()
 
     def recentre_on(self, centre_grid, centre_px) -> None:
@@ -95,6 +104,7 @@ class VisionEngine:
         self.view.recentre_on(centre_grid, centre_px)
         self._take_mouse()
         self._prev = None
+        self._unreadable = 0
         self.tracker.reset()
 
     def recentre(self) -> None:
@@ -102,6 +112,7 @@ class VisionEngine:
         self.view.recentre()
         self._take_mouse()
         self._prev = None
+        self._unreadable = 0
         self.tracker.reset()
 
     def process(self, rgb: np.ndarray) -> EngineResult:
@@ -111,8 +122,12 @@ class VisionEngine:
         if self._prev is not None and self._prev.full_shape == cur.full_shape:
             delta = self.frame_tracker.estimate_prepared(self._prev, cur)
             motion = self._apply_delta(delta)
-        self._prev = cur
+        retrying = 0 < self._unreadable <= MAX_UNREADABLE and self.view.active
+        if not retrying:
+            self._prev = cur
 
+        if retrying:   # not sure where the map is this frame: freeze the tracks, send nothing
+            return EngineResult(False, self.tracker.all(), [], delta)
         tracks = self.tracker.update(detect_blips(rgb, self.blip_config), motion)
         if not self.view.active:
             return EngineResult(True, tracks, [], delta)

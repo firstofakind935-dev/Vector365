@@ -27,7 +27,7 @@ from .handoff import HandoffWatcher
 from .login import LoginListener
 from .mousewatch import MouseWatch
 from .menu import build_menu, handoff_prompt
-from .model import ClientState
+from .model import ClientState, plan_summary
 from .projection import Projection
 from .settings import Lineup, Settings, box_key
 from .vectoring import VectorAim, bearing, snap_heading
@@ -642,7 +642,7 @@ class OverlayApp(QObject):
                                           flash=tv.state == "offered_to_me",
                                           walloped=self.state.is_supervisor and (
                                               tv.walloped or tv.callsign.replace(" ", "").upper() in walloped),
-                                          heading=tv.heading))
+                                          heading=tv.heading, plan=plan_summary(self.state.plan_for(tv.callsign))))
         if proj is not None and not view.lost and self.state.connected:
             for tag_id in self.state.tags:
                 if tag_id in shown:
@@ -651,7 +651,8 @@ class OverlayApp(QObject):
                 x, y = proj.to_screen((tv.x, tv.y))
                 if proj.contains((x, y)):
                     scene.tags.append(DrawTag(x, y, tv.callsign, "remote" if online else "offline",
-                                              flash=tv.state == "offered_to_me", heading=tv.heading))
+                                              flash=tv.state == "offered_to_me", heading=tv.heading,
+                                              plan=plan_summary(self.state.plan_for(tv.callsign))))
         if self.mode == "align":
             scene.placed = [(x, y, icao) for icao, (x, y) in self.placed.items()]
             scene.next_airport = self.topbar.airport_box.currentText()

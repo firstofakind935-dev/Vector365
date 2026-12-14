@@ -92,3 +92,26 @@ def test_unrelated_frames_are_not_ok(gray, tracker):
 def test_featureless_water_is_not_ok(tracker):
     water = np.full((SIZE, SIZE), 90.0)
     assert not tracker.estimate(water, water).ok
+
+
+@pytest.mark.parametrize("scale", [0.97, 0.95, 1.04])
+def test_small_zoom_steps_are_not_read_as_a_pan(gray, scale):
+    """Mid-animation frames zoom only a few percent; read as 'no zoom' the error adds up
+    over a zoom-out until the tags no longer sit on their aircraft."""
+    a = crop(gray, 300, 250)
+    b = zoomed_crop(gray, 300 + (SIZE - 1) / 2, 250 + (SIZE - 1) / 2, scale)
+    d = FrameTracker().estimate(a, b)
+    assert d.ok and d.scale == pytest.approx(scale, abs=0.006)
+
+
+def test_smooth_zoom_out_adds_up(gray):
+    t, total, true = FrameTracker(), 1.0, 1.0
+    cx, cy = 300 + (SIZE - 1) / 2 + 200, 250 + (SIZE - 1) / 2 + 200
+    prev = zoomed_crop(gray, cx, cy, true)
+    for _ in range(12):
+        true *= 0.96
+        cur = zoomed_crop(gray, cx, cy, true)
+        d = t.estimate(prev, cur)
+        assert d.ok
+        total, prev = total * d.scale, cur
+    assert total == pytest.approx(true, rel=0.03)

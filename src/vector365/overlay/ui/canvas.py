@@ -72,6 +72,7 @@ class DrawTag:
     flash: bool = False
     walloped: bool = False
     heading: int | None = None   # assigned heading: "H270" under the callsign + dashed line
+    plan: str = ""               # "FL350 IRFD-ITKO" under the callsign (filed flight plan)
 
 
 @dataclass
@@ -254,6 +255,9 @@ class OverlayCanvas(QWidget):
 
     def _paint_tags(self, p: QPainter, proj: Projection) -> None:
         s = self.scene
+        font = p.font()
+        small = QFont(font)
+        small.setBold(False)
         for t in s.tags:
             colour = COLOURS.get(t.colour, COLOURS["other"])
             if (t.flash or t.walloped) and not s.flash_on:
@@ -267,8 +271,14 @@ class OverlayCanvas(QWidget):
             p.setPen(QPen(colour, 1))
             p.drawLine(QPointF(t.x + 8, t.y - 8), QPointF(t.x + 16, t.y - 16))
             p.drawText(QPointF(t.x + 18, t.y - 18), t.label)
+            line_y = t.y - 4
+            if t.plan:
+                p.setFont(small)
+                p.drawText(QPointF(t.x + 18, line_y), t.plan)
+                p.setFont(font)
+                line_y += 13
             if t.heading is not None:
-                p.drawText(QPointF(t.x + 18, t.y - 4), f"H{t.heading:03d}")
+                p.drawText(QPointF(t.x + 18, line_y), f"H{t.heading:03d}")
                 p.setPen(QPen(colour, 1.5, Qt.PenStyle.DashLine))
                 length = heading_line_px(proj.nm_per_px)
                 p.drawLine(QPointF(t.x, t.y), QPointF(*heading_end(t.x, t.y, t.heading, length)))
