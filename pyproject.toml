@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vector365"
-version = "0.1.0"
+version = "1.0.0"
 description = "Shared radar overlay for ATC24 controllers"
 requires-python = ">=3.12"
 dependencies = ["shapely>=2.0", "pydantic>=2.7"]

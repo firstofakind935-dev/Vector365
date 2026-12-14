@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 
 from tests.overlay.conftest import paint_plane
@@ -77,3 +78,23 @@ def test_solid_red_triangle_is_a_player_not_an_aircraft(minimap):
         img[300 + row, 300:300 + row + 1] = (225, 30, 20)
     paint_plane(img, 600, 300)
     assert [(round(b.x), round(b.y)) for b in detect_blips(img)] == [(600, 300)]
+
+
+def _heli():
+    from pathlib import Path
+    from PIL import Image
+    return np.array(Image.open(Path(__file__).parent.parent / "fixtures" / "helicopter.png").convert("RGB"))
+
+
+def test_helicopter_is_an_aircraft():
+    (blip,) = detect_blips(_heli())
+    assert (blip.x, blip.y) == pytest.approx((30.5, 30), abs=1.5)
+
+
+def test_helicopter_with_blades_apart_from_the_body_is_still_one_aircraft():
+    img = _heli()
+    yy, xx = np.mgrid[:img.shape[0], :img.shape[1]]
+    r = np.hypot(xx - 30, yy - 30)
+    img[(r >= 3) & (r < 4.5)] = (90, 90, 90)          # a 1-2 px gap all round the body
+    (blip,) = detect_blips(img)
+    assert (blip.x, blip.y) == pytest.approx((30.5, 30), abs=2.5)

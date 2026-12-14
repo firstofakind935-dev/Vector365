@@ -3,6 +3,9 @@
 Since the ATC24 map update, aircraft are red plane silhouettes and players on foot are
 small solid red triangles. A plane's wings and tail leave much of its convex hull empty
 (it fills ~45-55%), while a triangle fills ~90%, so solid blobs are dropped as players.
+Helicopters are a body with thin spinning rotor blades: on some frames the blades come
+apart from the body by a pixel or two, so red pieces that close are joined into one
+blob before it is measured (measured on the red pixels only).
 
 Works on an RGB uint8 array (height x width x 3). Thresholds live in BlipConfig so they
 can be tuned against real captures: the brownish terrain in PTFS is at most ~35 levels
@@ -59,7 +62,10 @@ def detect_blips(rgb: np.ndarray, cfg: BlipConfig = BlipConfig()) -> list[Blip]:
     mask = red_mask(rgb, cfg)
     if not mask.any():
         return []
-    labels, count = ndimage.label(mask, structure=_EIGHT_CONNECTED)
+    # join pieces up to 2 px apart (helicopter blades), then keep only the red pixels
+    joined = ndimage.binary_dilation(mask, structure=_EIGHT_CONNECTED)
+    labels, count = ndimage.label(joined, structure=_EIGHT_CONNECTED)
+    labels[~mask] = 0
     # Measure each blob inside its own bounding box: ndimage.sum_labels / center_of_mass
     # scan the whole frame (40+ ms on a 1100 px map) even for one tiny blob.
     blips = []
