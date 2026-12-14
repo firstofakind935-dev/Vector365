@@ -41,6 +41,23 @@ class ViewModel:
         # new pixel = M(old pixel)  =>  grid = S_old(M^-1(new pixel))
         self.screen_to_grid = delta.as_similarity().inverse().then(self.screen_to_grid)
 
+    def apply_motion(self, motion: Similarity) -> None:
+        """Mouse-measured motion (prev capture px -> cur capture px) for a frame the image
+        tracker couldn't read."""
+        if self.screen_to_grid is None:
+            return
+        self.screen_to_grid = motion.inverse().then(self.screen_to_grid)
+        self.lost = False
+
+    def recentre_on(self, centre_grid: Point, centre_px: Point) -> None:
+        """The map was re-centred on the player: same zoom, `centre_px` now shows `centre_grid`."""
+        s = self.screen_to_grid or self.reference
+        if s is None:
+            return
+        k = s.scale
+        self.screen_to_grid = Similarity(k, 0.0, centre_grid[0] - k * centre_px[0], centre_grid[1] - k * centre_px[1])
+        self.lost = False
+
     def recentre(self) -> None:
         if self.reference is not None:
             self.screen_to_grid = self.reference

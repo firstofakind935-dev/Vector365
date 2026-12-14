@@ -116,3 +116,70 @@ def keep_cursor_visible(canvas_hwnd: int) -> bool:
     shape = IDC_CROSS if under == canvas_hwnd else IDC_ARROW
     _user32.SetCursor(_user32.LoadCursorW(None, ctypes.c_void_p(shape)))
     return True
+
+
+# --- mouse over the in-game map (auto line-up: following the mouse) --------------
+
+VK_LBUTTON = 0x01
+WH_MOUSE_LL = 14
+WM_MOUSEWHEEL = 0x020A
+
+
+def cursor_pos() -> tuple[int, int]:
+    if not IS_WINDOWS:
+        return (0, 0)
+    pt = wintypes.POINT()
+    _user32.GetCursorPos(ctypes.byref(pt))
+    return (pt.x, pt.y)
+
+
+def left_down() -> bool:
+    if not IS_WINDOWS:
+        return False
+    return bool(_user32.GetAsyncKeyState(VK_LBUTTON) & 0x8000)
+
+
+class WheelHook:
+    """Low-level mouse hook that only records wheel ticks (x, y, ticks). Must be installed on
+    a thread that pumps messages (the Qt main thread). The callback does nothing slow."""
+
+    def __init__(self) -> None:
+        self._events: list[tuple[int, int, int]] = []
+        self._hook = None
+        self._proc = None
+
+    def install(self) -> bool:
+        if not IS_WINDOWS or self._hook:
+            return bool(self._hook)
+
+        class MSLLHOOKSTRUCT(ctypes.Structure):
+            _fields_ = [("pt", wintypes.POINT), ("mouseData", wintypes.DWORD), ("flags", wintypes.DWORD),
+                        ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
+
+        hookproc = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
+        _user32.SetWindowsHookExW.restype = wintypes.HHOOK
+        _user32.SetWindowsHookExW.argtypes = [ctypes.c_int, hookproc, wintypes.HINSTANCE, wintypes.DWORD]
+        _user32.CallNextHookEx.restype = ctypes.c_ssize_t
+        _user32.CallNextHookEx.argtypes = [wintypes.HHOOK, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM]
+        _user32.UnhookWindowsHookEx.argtypes = [wintypes.HHOOK]
+
+        def proc(code, wparam, lparam):
+            if code >= 0 and wparam == WM_MOUSEWHEEL:
+                info = ctypes.cast(lparam, ctypes.POINTER(MSLLHOOKSTRUCT)).contents
+                delta = ctypes.c_short((info.mouseData >> 16) & 0xFFFF).value
+                if delta:
+                    self._events.append((info.pt.x, info.pt.y, round(delta / 120)))
+            return _user32.CallNextHookEx(None, code, wparam, lparam)
+
+        self._proc = hookproc(proc)   # keep a reference: Windows calls it for as long as it's hooked
+        self._hook = _user32.SetWindowsHookExW(WH_MOUSE_LL, self._proc, None, 0)
+        return bool(self._hook)
+
+    def take(self) -> list[tuple[int, int, int]]:
+        events, self._events = self._events, []
+        return events
+
+    def remove(self) -> None:
+        if IS_WINDOWS and self._hook:
+            _user32.UnhookWindowsHookEx(self._hook)
+        self._hook = None

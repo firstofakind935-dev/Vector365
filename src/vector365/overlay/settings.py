@@ -42,6 +42,11 @@ class Lineup:
         return [[s.a, -s.b, s.tx], [s.b, s.a, s.ty]]
 
 
+def box_key(area: tuple[int, int, int, int]) -> str:
+    """Saved start zoom is per map box size: screens and windows differ between players."""
+    return f"{int(area[2])}x{int(area[3])}"
+
+
 @dataclass
 class Settings:
     relay_url: str = DEFAULT_RELAY
@@ -51,6 +56,9 @@ class Settings:
     handoff_nm: float = 2.0
     hide_sup: bool = False   # supervisor: not listed as SUP until they take a station
     lineups: dict[str, Lineup] = field(default_factory=dict)
+    spots: dict[str, tuple[float, float]] = field(default_factory=dict)   # station -> player spot (grid nm)
+    spans: dict[str, float] = field(default_factory=dict)                 # map box "WxH" -> nm across at start zoom
+    wheel_factor: float | None = None                                     # in-game zoom per wheel tick (learned)
 
     @classmethod
     def load(cls, path: Path | None = None) -> Settings:
@@ -67,6 +75,9 @@ class Settings:
                     handoff_nm=float(data.get("handoff_nm", 2.0)),
                     hide_sup=bool(data.get("hide_sup", False)),
                     lineups={k: Lineup(tuple(v["area"]), v["matrix"]) for k, v in data.get("lineups", {}).items()},
+                    spots={k: (float(v[0]), float(v[1])) for k, v in data.get("spots", {}).items()},
+                    spans={k: float(v) for k, v in data.get("spans", {}).items()},
+                    wheel_factor=(float(data["wheel_factor"]) if data.get("wheel_factor") else None),
                 )
             except (ValueError, KeyError, TypeError):
                 s = cls()  # unreadable file: start fresh rather than refuse to launch
@@ -75,6 +86,24 @@ class Settings:
             s.relay_url = env_relay
         s.relay_url = s.relay_url.rstrip("/")
         return s
+
+    def span_for(self, area: tuple[int, int, int, int] | None, tol: float = 0.03) -> float | None:
+        """Start span for this map box, or for a saved box within `tol` of its size."""
+        if area is None:
+            return None
+        exact = self.spans.get(box_key(area))
+        if exact:
+            return exact
+        best = None
+        for key, span in self.spans.items():
+            try:
+                w, h = (int(v) for v in key.split("x"))
+            except ValueError:
+                continue
+            err = max(abs(w - area[2]) / max(area[2], 1), abs(h - area[3]) / max(area[3], 1))
+            if err <= tol and (best is None or err < best[0]):
+                best = (err, span)
+        return best[1] if best else None
 
     def save(self, path: Path | None = None) -> None:
         path = path or app_dir() / "settings.json"

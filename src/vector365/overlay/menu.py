@@ -1,4 +1,4 @@
-"""What the Ctrl + right-click menu offers for a blip or tag (spec 6.3).
+"""What the right-click menu offers for a blip or tag (spec 6.3).
 
 Pure: returns MenuItem trees; the Qt layer turns them into a QMenu and calls back
 with (action, arg). Actions:

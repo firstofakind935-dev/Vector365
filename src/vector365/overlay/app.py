@@ -1,7 +1,7 @@
 """The overlay app: wires login, relay client, capture loop, model and windows together.
 
 Timers on the Qt thread:
-  30 ms   Ctrl key -> click-through on/off
+  30 ms   pointer over an aircraft -> click-through on/off
   16 ms   rebuild the Scene and repaint
   50 ms   drain relay events into ClientState
   1 s     send sightings (only while lined up and not lost)
@@ -25,10 +25,11 @@ from .capture import CaptureWorker
 from .client import RelayClient
 from .handoff import HandoffWatcher
 from .login import LoginListener
+from .mousewatch import MouseWatch
 from .menu import build_menu, handoff_prompt
 from .model import ClientState
 from .projection import Projection
-from .settings import Lineup, Settings
+from .settings import Lineup, Settings, box_key
 from .vectoring import VectorAim, bearing, snap_heading
 from .ui import win32
 from .ui.canvas import DrawTag, OverlayCanvas, Scene
@@ -112,6 +113,8 @@ class OverlayApp(QObject):
         self.relogin = relogin   # callable returning a fresh token (or None to quit)
         self.state = ClientState(world)
         self.watcher = HandoffWatcher(world.airspace, settings.handoff_nm)
+        self.mouse = MouseWatch()
+        self.wheel = win32.WheelHook()
         engine = VisionEngine(ViewModel())
         self.worker = CaptureWorker(engine, **({"grabber_factory": grabber_factory} if grabber_factory else {}))
         self.client: RelayClient | None = None
@@ -131,7 +134,7 @@ class OverlayApp(QObject):
         self.find_game = gamewin.find_game_window
         self.auto_connect_dialog = True   # open the connect box when the relay says hello
         self.auto_sup = True              # supervisors go online as SUP on login instead
-        # Vectoring (Ctrl + double-click): ("tag", tag_id) follows a tagged aircraft and a click
+        # Vectoring (double-click, drag or click): ("tag", tag_id) follows a tagged aircraft and a click
         # assigns the heading; ("free", (gx, gy)) is a Vector24-style measuring line.
         self.vectoring: tuple[str, object] | None = None
         self.cursor_pos = lambda: (QCursor.pos().x(), QCursor.pos().y())   # stubbed in tests
@@ -150,6 +153,7 @@ class OverlayApp(QObject):
 
         self.canvas.clicked.connect(self.on_click)
         self.canvas.double_clicked.connect(self.on_double_click)
+        self.canvas.vector_released.connect(self.finish_vectoring)
         self.canvas.area_selected.connect(self.on_area_selected)
         tb = self.topbar
         tb.connect_clicked.connect(self.on_connect_clicked)
@@ -157,6 +161,7 @@ class OverlayApp(QObject):
         tb.wallops_clicked.connect(self.on_wallops_clicked)
         tb.lineup_clicked.connect(self.start_lineup)
         tb.recentre_clicked.connect(self.recentre)
+        tb.start_view_clicked.connect(self.start_view)
         tb.sectors_toggled.connect(self._set_sectors)
         tb.navaids_toggled.connect(self._set_navaids)
         tb.screenshot_toggled.connect(self.set_screenshot_mode)
@@ -189,6 +194,8 @@ class OverlayApp(QObject):
             protect(w)
         self.apply_lineup(self.settings.lineups.get(self.lineup_key) or self.settings.lineups.get(FREE_LINEUP))
         self._follow_game()
+        self.wheel.install()
+        self._update_home()
         self.worker.start()
         self._start_client()
         for t in self._timers:
@@ -214,6 +221,7 @@ class OverlayApp(QObject):
                 self.client.send({"type": "disconnect"})
             self.client.stop()
         self.worker.stop()
+        self.wheel.remove()
         self.settings.save()
         self.qapp.quit()
 
@@ -294,6 +302,9 @@ class OverlayApp(QObject):
             self.apply_lineup(lineup)
         elif self.area is None:
             self.notice("Press Line up to align vector365 with the in-game map.")
+        self._update_home()
+        if self._home() is not None:
+            self.notice("Map just opened? Click Start view.")
         self.watcher.reset()
 
     def _on_left_station(self) -> None:
@@ -498,10 +509,50 @@ class OverlayApp(QObject):
             return
         lineup = Lineup(tuple(proj.area), Lineup.matrix_of(proj.capture_to_grid))
         self.settings.lineups[self.lineup_key] = lineup
+        x, y, w, h = proj.area
+        learn = self.topbar.start_box.isChecked() or self.topbar.centre_box.isChecked()
+        fitted = len(self.placed) >= 2   # fewer clicks: the scale is still the starting guess
+        if learn and fitted:
+            if self.topbar.start_box.isChecked():
+                self.settings.spans[box_key(proj.area)] = proj.nm_per_px * w
+            if self.topbar.centre_box.isChecked():   # SUP / no station saves under the free key
+                self.settings.spots[self.lineup_key] = proj.to_grid((x + w / 2, y + h / 2))
+        self.topbar.start_box.setChecked(False)
+        self.topbar.centre_box.setChecked(False)
         self.settings.save()
         self.apply_lineup(lineup)
         self._end_lineup()
-        self.notice("Locked. Pan and zoom the in-game map as usual.")
+        self._update_home()
+        if learn and not fitted:
+            self.notice("Locked, but Start view didn't learn anything: click at least 2 airports first.")
+        else:
+            self.notice("Locked. Pan and zoom the in-game map as usual.")
+
+    def _home(self) -> tuple[tuple[float, float], float] | None:
+        """(player spot, start span) for this station and map box, once both were learned."""
+        spot = self.settings.spots.get(self.lineup_key)
+        span = self.settings.span_for(self.area)
+        return (tuple(spot), span) if spot is not None and span else None
+
+    def _update_home(self) -> None:
+        self.topbar.set_home_ready(self._home() is not None)
+
+    def start_view(self) -> None:
+        """Line up from the player spot at start zoom: right after logging on in the game."""
+        home = self._home()
+        if home is None:
+            missing = []
+            if self.settings.span_for(self.area) is None:
+                missing.append("'Start zoom'")
+            if self.lineup_key not in self.settings.spots:
+                missing.append("'Centred on me'")
+            self.notice(f"Not learned yet: press Line up, tick {' and '.join(missing)}, then Lock.")
+            return
+        proj = Projection.centred(self.area, self.dpr, home[0], home[1])
+        self.worker.set_area(self._physical(self.area))
+        self.worker.lock_view(proj.capture_to_grid)
+        self.notice("Lined up from the start view.")
+        self.touch()
 
     def cancel_lineup(self) -> None:
         self._end_lineup()
@@ -515,6 +566,12 @@ class OverlayApp(QObject):
         self.topbar.set_supervisor(self.state.is_supervisor)
 
     def recentre(self) -> None:
+        spot = self.settings.spots.get(self.lineup_key)
+        if spot is not None and self.area is not None and self.worker.view.screen_to_grid is not None:
+            w, h = self.area[2] * self.dpr, self.area[3] * self.dpr
+            self.worker.recentre_on(tuple(spot), (w / 2, h / 2))
+            self.notice("Centred on you. Switch the map small → big first if you panned.")
+            return
         if self.worker.view.reference is None:
             self.notice("Line up first.")
             return
@@ -524,12 +581,32 @@ class OverlayApp(QObject):
     # --- per-frame ---------------------------------------------------------------
 
     def _poll_ctrl(self) -> None:
-        interactive = self.mode != "normal" or win32.ctrl_down()
+        # no Ctrl (people bind it to push-to-talk): take the mouse only over an aircraft
+        interactive = (self.mode != "normal" or self.vectoring is not None or self.canvas.pressed
+                       or self._over_aircraft())
         self.canvas.set_interactive(interactive)
         hwnd = int(self.canvas.winId())
         win32.click_through(hwnd, not interactive)
-        if interactive and win32.keep_cursor_visible(hwnd):
+        # always: menus and panels stay open after the pointer moves away, and the game hides the
+        # pointer over them (only touches the cursor over our own windows)
+        if win32.keep_cursor_visible(hwnd):
             log.info("mouse pointer was hidden over the overlay (%s mode); shown again", self.mode)
+        # follow drag/scroll on the in-game map (used for frames the image tracker can't read)
+        if (self.mode == "normal" and not interactive and not _screenshot_mode and self.area is not None
+                and self.worker.view.active):
+            motion, ticks = self.mouse.poll(self._physical(self.area), win32.cursor_pos(), win32.left_down(),
+                                            self.wheel.take(), self.settings.wheel_factor or 1.25)
+            if motion is not None:
+                self.worker.add_mouse(motion, ticks)
+        else:
+            self.wheel.take()
+            self.mouse.reset()
+
+    def _over_aircraft(self) -> bool:
+        if self.area is None or _screenshot_mode:
+            return False
+        track, tv = self.hit(*self.cursor_pos())
+        return track is not None or tv is not None
 
     def projection(self) -> Projection | None:
         view = self.worker.view
@@ -613,7 +690,8 @@ class OverlayApp(QObject):
                          math.dist(a, b), callsign, can_assign)
 
     def on_double_click(self, x: float, y: float) -> None:
-        """Ctrl + double-click: vector the tagged aircraft under the mouse, or measure from here."""
+        """Double-click: vector the tagged aircraft under the mouse (drag and let go, or click),
+        or measure from here."""
         proj = self.projection()
         if self.mode != "normal" or proj is None or self.worker.view.lost:
             return
@@ -694,6 +772,10 @@ class OverlayApp(QObject):
             if not self._notice_until:
                 self.topbar.notice.setText("")
                 self.topbar.adjustSize()   # shrink back once the notice is gone
+        f = self.worker.engine.wheel.factor
+        if f is not None and (self.settings.wheel_factor is None or abs(f - self.settings.wheel_factor) > 0.01):
+            self.settings.wheel_factor = f
+            self.settings.save()
         self._watch_handoffs()
 
     def _watch_handoffs(self) -> None:

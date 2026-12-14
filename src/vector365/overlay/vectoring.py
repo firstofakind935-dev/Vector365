@@ -1,4 +1,4 @@
-"""Vectoring: assigning a heading to an aircraft (Ctrl + double-click it, aim, click).
+"""Vectoring: assigning a heading to an aircraft (double-click it, drag and let go or aim and click).
 
 Pure helpers shared by the app and the canvas. Grid north is screen up (the line-up
 projection has no rotation), so a heading turns into a screen direction directly.

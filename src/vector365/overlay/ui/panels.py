@@ -79,6 +79,7 @@ class TopBar(QWidget):
     wallops_clicked = pyqtSignal()
     lineup_clicked = pyqtSignal()
     recentre_clicked = pyqtSignal()
+    start_view_clicked = pyqtSignal()
     sectors_toggled = pyqtSignal(bool)
     navaids_toggled = pyqtSignal(bool)
     screenshot_toggled = pyqtSignal(bool)
@@ -114,6 +115,9 @@ class TopBar(QWidget):
         self.screenshot_btn.setToolTip("Show the overlay in screenshots and streams. Tracking pauses while on.")
         self.lineup_btn = QPushButton("Line up")
         self.recentre_btn = QPushButton("Re-centre")
+        self.start_view_btn = QPushButton("Start view")
+        self.start_box = QCheckBox("Start zoom (just logged on)")
+        self.centre_box = QCheckBox("Centred on me (small → big)")
         self.airport_box = QComboBox()
         self.airport_box.addItems(sorted(world.airports))
         self.lock_btn = QPushButton("Lock")
@@ -123,15 +127,16 @@ class TopBar(QWidget):
         for w in (title, self.status, self.station, self.notice):
             row.addWidget(w)
         row.addSpacing(16)   # small fixed gap: the bar stays only as wide as its contents
-        for w in (self.airport_box, self.lock_btn, self.cancel_btn, self.connect_btn, self.atc_btn,
-                  self.wallops_btn, self.sectors_btn, self.navaids_btn, self.screenshot_btn, self.lineup_btn, self.recentre_btn,
-                  quit_btn):
+        for w in (self.airport_box, self.start_box, self.centre_box, self.lock_btn, self.cancel_btn,
+                  self.connect_btn, self.atc_btn, self.wallops_btn, self.sectors_btn, self.navaids_btn,
+                  self.screenshot_btn, self.lineup_btn, self.recentre_btn, self.start_view_btn, quit_btn):
             row.addWidget(w)
         self.connect_btn.clicked.connect(self.connect_clicked)
         self.atc_btn.clicked.connect(self.atc_clicked)
         self.wallops_btn.clicked.connect(self.wallops_clicked)
         self.lineup_btn.clicked.connect(self.lineup_clicked)
         self.recentre_btn.clicked.connect(self.recentre_clicked)
+        self.start_view_btn.clicked.connect(self.start_view_clicked)
         self.sectors_btn.toggled.connect(self.sectors_toggled)
         self.navaids_btn.toggled.connect(self.navaids_toggled)
         self.screenshot_btn.toggled.connect(self.screenshot_toggled)
@@ -147,10 +152,19 @@ class TopBar(QWidget):
         aligning = mode == "align"
         self.lock_btn.setVisible(aligning)
         self.airport_box.setVisible(aligning)
+        self.start_box.setVisible(aligning)
+        self.centre_box.setVisible(aligning)
         self.cancel_btn.setVisible(mode is not None)
         for w in (self.connect_btn, self.atc_btn, self.lineup_btn, self.recentre_btn, self.sectors_btn,
-                  self.navaids_btn):
+                  self.navaids_btn, self.start_view_btn):
             w.setVisible(mode is None)
+
+    def set_home_ready(self, ready: bool) -> None:
+        # stays clickable: when it isn't ready, clicking says what's missing
+        self.start_view_btn.setStyleSheet("" if ready else "color: #888;")
+        self.start_view_btn.setToolTip(
+            "Line up from your spot at start zoom. Use right after logging on in the game." if ready else
+            "Line up once with 'Start zoom' and 'Centred on me' ticked to use this.")
 
     def set_supervisor(self, sup: bool) -> None:
         self.wallops_btn.setVisible(sup and not self.lock_btn.isVisible())

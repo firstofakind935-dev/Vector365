@@ -4,7 +4,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from vector365.relay.app import create_app
 from vector365.relay.config import Settings
-from vector365.relay.fpbot import plan_from_message
+from vector365.relay.fpbot import message_text, plan_from_message
 
 DEV = Settings(
     session_secret="test", public_url="http://127.0.0.1:8000", discord_client_id="", discord_client_secret="",
@@ -116,3 +116,16 @@ def test_plan_from_message_without_mention_or_callsign():
     plan, name, username = plan_from_message("Callsign: DAL68", [])
     assert (plan.key, name, username) == ("DAL68", None, None)
     assert plan_from_message("hello there", []) is None
+
+
+def test_message_text_reads_embeds():
+    embeds = [{"title": "Flight plan", "description": "Callsign: BAW12",
+               "fields": [{"name": "Aircraft", "value": "A320"}, {"name": "Arriving", "value": "IRFD"}]}]
+    text = message_text("", embeds)
+    plan, _, _ = plan_from_message(text, [])
+    assert (plan.key, plan.aircraft_type, plan.arriving) == ("BAW12", "A320", "IRFD")
+
+
+def test_message_text_field_named_callsign():
+    text = message_text("", [{"fields": [{"name": "Callsign", "value": "DAL 68"}]}])
+    assert plan_from_message(text, [])[0].key == "DAL68"

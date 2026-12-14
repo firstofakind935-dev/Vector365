@@ -354,20 +354,16 @@ def test_canvas_paints_vectoring_and_heading_lines(qapp, world):
     assert painted(canvas.grab().toImage(), range(270, 290), 200)   # zoomed in: longer on screen
 
 
-def test_hidden_pointer_is_brought_back_only_while_the_overlay_takes_the_mouse(overlay, monkeypatch):
+def test_hidden_pointer_check_runs_every_tick(overlay, monkeypatch):
+    """Menus and panels stay open after Ctrl is let go, so the check runs every tick.
+    keep_cursor_visible itself only acts over our own windows (the click-through map
+    overlay isn't hit by WindowFromPoint, so the game keeps its pointer there)."""
     from vector365.overlay.ui import win32
     calls = []
     monkeypatch.setattr(win32, "ctrl_down", lambda: False)
-    monkeypatch.setattr(win32, "keep_cursor_visible", lambda hwnd: calls.append(hwnd) or True)
-    overlay._poll_ctrl()
-    assert calls == []                      # click-through: the game owns the pointer
-    overlay.start_lineup()
+    monkeypatch.setattr(win32, "keep_cursor_visible", lambda hwnd: calls.append(hwnd) or False)
     overlay._poll_ctrl()
     assert calls == [int(overlay.canvas.winId())]
-    overlay.cancel_lineup()
-    monkeypatch.setattr(win32, "ctrl_down", lambda: True)
-    overlay._poll_ctrl()
-    assert len(calls) == 2                  # Ctrl held counts too
 
 
 def test_canvas_paints_navaids_unless_turned_off(qapp, world):
@@ -479,3 +475,123 @@ def test_screenshot_mode_pauses_tracking_and_toggles_back(qapp, overlay):
     overlay.topbar.screenshot_btn.setChecked(False)
     assert not overlay.worker.paused
 
+
+
+def test_lock_learns_home_and_start_view_lines_up_without_clicks(qapp, overlay):
+    from vector365.overlay.settings import box_key
+    overlay.topbar.start_box.setChecked(True)
+    overlay.topbar.centre_box.setChecked(True)
+    overlay.start_lineup()
+    overlay.on_area_selected(0, 0, SIZE, SIZE)
+    proj = Projection(Similarity(NM, 0, 3.0, 4.0), (0, 0, SIZE, SIZE), overlay.dpr)
+    overlay.canvas.align_projection = proj
+    overlay.placed = {"IRFD": (1, 1), "IPPH": (2, 2)}   # two airports clicked
+    overlay.lock_lineup()
+    key = overlay.lineup_key
+    x, y, w, h = proj.area
+    assert overlay.settings.spans[box_key(proj.area)] == pytest.approx(proj.nm_per_px * w)
+    assert overlay.settings.spots[key] == pytest.approx(proj.to_grid((x + w / 2, y + h / 2)))
+    assert not overlay.topbar.start_box.isChecked()
+
+
+def test_start_view_uses_spot_and_span(qapp, overlay):
+    from vector365.overlay.settings import box_key
+    overlay.area = (0, 0, 400, 300)
+    overlay.settings.spots[overlay.lineup_key] = (10.0, 20.0)
+    overlay.settings.spans[box_key(overlay.area)] = 40.0
+    overlay.start_view()
+    proj = overlay.projection()
+    assert proj.to_grid((200, 150)) == pytest.approx((10.0, 20.0))
+    assert proj.nm_per_px == pytest.approx(0.1)
+
+
+def test_recentre_with_spot_keeps_zoom(qapp, overlay):
+    from vector365.overlay.settings import box_key
+    from vector365.shared.grid import Similarity
+    overlay.area = (0, 0, 400, 300)
+    overlay.settings.spots[overlay.lineup_key] = (10.0, 20.0)
+    overlay.settings.spans[box_key(overlay.area)] = 40.0
+    overlay.start_view()
+    view = overlay.worker.view
+    view.screen_to_grid = view.screen_to_grid.then(Similarity(2.0, 0.0, 5.0, 5.0))
+    overlay.recentre()
+    proj = overlay.projection()
+    assert proj.to_grid((200, 150)) == pytest.approx((10.0, 20.0))
+    assert proj.nm_per_px == pytest.approx(0.2)
+
+
+def test_start_view_says_what_is_missing(qapp, overlay):
+    overlay.area = (0, 0, 400, 300)
+    overlay.settings.spots.clear()
+    overlay.settings.spans.clear()
+    overlay.start_view()
+    assert "Start zoom" in overlay.topbar.notice.text() and "Centred on me" in overlay.topbar.notice.text()
+
+
+def test_lock_without_two_airports_learns_nothing(qapp, overlay):
+    overlay.settings.spots.clear()
+    overlay.settings.spans.clear()
+    overlay.topbar.start_box.setChecked(True)
+    overlay.topbar.centre_box.setChecked(True)
+    line_up(overlay)   # sets the projection directly, no airports clicked
+    assert overlay.settings.spans == {} and overlay.settings.spots == {}
+    assert "at least 2 airports" in overlay.topbar.notice.text()
+
+
+def test_overlay_takes_the_mouse_only_over_aircraft_without_ctrl(qapp, overlay, monkeypatch):
+    """No Ctrl (people use it as push-to-talk): the map overlay takes the mouse while the
+    pointer is over an aircraft, or while vectoring, and lets it through everywhere else."""
+    from vector365.overlay.ui import win32
+    monkeypatch.setattr(win32, "ctrl_down", lambda: True)          # held for PTT: ignored
+    app = overlay
+    tv, (sx, sy) = _tagged_and_assumed(qapp, app)
+    app.cursor_pos = lambda: (sx + 300, sy + 300)
+    app._poll_ctrl()
+    assert not app.canvas.interactive
+    app.cursor_pos = lambda: (sx + 2, sy - 1)
+    app._poll_ctrl()
+    assert app.canvas.interactive
+    app.start_vectoring(tv.id)
+    app.cursor_pos = lambda: (sx + 300, sy + 300)
+    app._poll_ctrl()
+    assert app.canvas.interactive                                    # aiming anywhere
+    app.cancel_vectoring()
+    app._poll_ctrl()
+    assert not app.canvas.interactive
+
+
+def test_canvas_double_click_and_drag_releases_a_vector(qapp, world):
+    from PyQt6.QtCore import QPoint, Qt
+    from PyQt6.QtTest import QTest
+    canvas = OverlayCanvas(world)
+    canvas.resize(300, 300)
+    canvas.show()
+    doubles, released, singles = [], [], []
+    canvas.double_clicked.connect(lambda x, y: doubles.append((x, y)))
+    canvas.vector_released.connect(lambda x, y: released.append((x, y)))
+    canvas.clicked.connect(lambda x, y, b: singles.append(b))
+    from PyQt6.QtCore import QEvent, QPointF
+    from PyQt6.QtGui import QMouseEvent
+
+    def send(kind, x, held):
+        pos = QPointF(x, 100)
+        btn = Qt.MouseButton.LeftButton if kind != QEvent.Type.MouseMove else Qt.MouseButton.NoButton
+        buttons = Qt.MouseButton.LeftButton if held else Qt.MouseButton.NoButton
+        QApplication.sendEvent(canvas, QMouseEvent(kind, pos, canvas.mapToGlobal(pos), btn, buttons,
+                                                   Qt.KeyboardModifier.NoModifier))
+    T = QEvent.Type
+    send(T.MouseButtonPress, 100, True)
+    send(T.MouseButtonRelease, 100, False)
+    send(T.MouseButtonDblClick, 100, True)          # second press of the double-click
+    send(T.MouseMove, 160, True)                    # drag out to aim
+    send(T.MouseButtonRelease, 160, False)          # let go: assign
+    assert len(doubles) == 1 and len(released) == 1
+    # a plain double-click (no drag) only starts vectoring; the next click finishes it
+    send(T.MouseButtonPress, 100, True)
+    send(T.MouseButtonRelease, 100, False)
+    send(T.MouseButtonDblClick, 100, True)
+    send(T.MouseButtonRelease, 100, False)
+    assert len(doubles) == 2 and len(released) == 1
+    QTest.qWait(QApplication.styleHints().mouseDoubleClickInterval() + 150)
+    assert singles == []
+    canvas.close()

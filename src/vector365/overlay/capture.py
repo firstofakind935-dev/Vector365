@@ -122,6 +122,13 @@ class CaptureWorker:
         with self._lock:
             self.engine.recentre()
 
+    def add_mouse(self, motion, ticks: int) -> None:
+        self.engine.add_mouse(motion, ticks)   # engine has its own lock: never wait for a frame
+
+    def recentre_on(self, centre_grid, centre_px) -> None:
+        with self._lock:
+            self.engine.recentre_on(centre_grid, centre_px)
+
     def confirm(self, local_id: str) -> None:
         with self._lock:
             self.engine.tracker.confirm(local_id)

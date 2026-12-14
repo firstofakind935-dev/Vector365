@@ -103,3 +103,53 @@ def test_recentre_resumes_from_reference(minimap):
     r = engine.process(frame(minimap, 300, 250, [(420, 380)]))  # user put the map back on the saved view
     assert not r.lost
     assert [(round(x / NM_PER_PX), round(y / NM_PER_PX)) for _, x, y in r.sightings] == [(420, 380)]
+
+
+def test_apply_motion_moves_view_and_clears_lost():
+    v = ViewModel()
+    v.lock(Similarity(0.5, 0.0, 0.0, 0.0))
+    v.lost = True
+    v.apply_motion(Similarity(1.0, 0.0, 10.0, 0.0))   # map content moved 10 px right
+    assert v.to_grid((10.0, 0.0)) == pytest.approx((0.0, 0.0))
+    assert not v.lost
+
+
+def test_recentre_on_keeps_zoom_and_moves_centre():
+    v = ViewModel()
+    v.lock(Similarity(0.5, 0.0, 100.0, 100.0))
+    v.recentre_on((7.0, 8.0), (200.0, 150.0))
+    assert v.screen_to_grid.scale == pytest.approx(0.5)
+    assert v.to_grid((200.0, 150.0)) == pytest.approx((7.0, 8.0))
+
+
+def test_wheel_learner_uses_median_of_single_ticks():
+    from vector365.overlay.vision.engine import WheelLearner
+    w = WheelLearner()
+    for s in (1.2, 1.25, 1.3):
+        w.add(s, 1)
+    w.add(1 / 1.25, -1)
+    w.add(1.9, 2)          # two ticks: ignored
+    assert w.factor == pytest.approx(1.25)
+
+
+def test_wheel_learner_ignores_silly_values():
+    from vector365.overlay.vision.engine import WheelLearner
+    w = WheelLearner()
+    for _ in range(5):
+        w.add(1.01, 1)
+    assert w.factor is None
+
+
+def test_engine_uses_mouse_motion_only_for_unreadable_frames():
+    v = ViewModel()
+    v.lock(Similarity(1.0, 0.0, 0.0, 0.0))
+    e = VisionEngine(v)
+    bad = FrameDelta(1.0, 0.0, 0.0, 0.0, 0.0, 0.0, False)
+    e.add_mouse(Similarity(1.0, 0.0, 5.0, 0.0), 0)
+    e._apply_delta(bad)
+    assert not v.lost
+    assert v.to_grid((5.0, 0.0)) == pytest.approx((0.0, 0.0))
+    good = FrameDelta(1.0, 3.0, 0.0, 0.0, 0.0, 1.0, True)
+    e.add_mouse(Similarity(1.0, 0.0, 99.0, 0.0), 0)   # ignored: the image measured it
+    e._apply_delta(good)
+    assert v.to_grid((8.0, 0.0)) == pytest.approx((0.0, 0.0))

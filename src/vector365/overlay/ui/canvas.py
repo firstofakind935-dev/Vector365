@@ -8,12 +8,13 @@ Everything is in *screen* (logical) coordinates: the window can be the whole scr
 (line-up) or just the map area (normal use, much cheaper to repaint), and painting and
 mouse positions are translated by the window's position.
 
-Mouse input only arrives while the window isn't click-through (Ctrl held, or during
-line-up). Signals:
-  clicked(x, y, button)        a short Ctrl+click ("left" / "right") at logical x, y. On the
+Mouse input only arrives while the window isn't click-through (pointer over an aircraft,
+vectoring, or line-up; no Ctrl, people use it for push-to-talk). Signals:
+  clicked(x, y, button)        a short click ("left" / "right") at logical x, y. On the
                                map a left click waits out the double-click interval, so the
                                first half of a double-click never opens a menu or dialog.
-  double_clicked(x, y)         Ctrl + double-click on the map (starts vectoring)
+  double_clicked(x, y)         double-click on the map (starts vectoring)
+  vector_released(x, y)        the button let go after double-click-and-drag (assigns)
   area_selected(x, y, w, h)    the map-area rectangle drawn during line-up
   projection_changed()         the line-up outline was dragged or zoomed
 """
@@ -88,12 +89,13 @@ class Scene:
     blips: list[tuple[float, float]] = field(default_factory=list)
     banner: str | None = None
     flash_on: bool = True
-    vector: VectorAim | None = None            # vectoring in progress (Ctrl + double-click)
+    vector: VectorAim | None = None            # vectoring in progress (double-click)
 
 
 class OverlayCanvas(QWidget):
     clicked = pyqtSignal(float, float, str)
     double_clicked = pyqtSignal(float, float)
+    vector_released = pyqtSignal(float, float)
     area_selected = pyqtSignal(int, int, int, int)
     projection_changed = pyqtSignal()
 
@@ -106,6 +108,7 @@ class OverlayCanvas(QWidget):
         self._press_button = ""
         self._drag_now: QPointF | None = None
         self._dragging = False
+        self._vector_press: QPointF | None = None   # second press of a double-click, still held
         self.interactive = False
         self._single = QTimer(self)          # pending single left click (may become a double)
         self._single.setSingleShot(True)
@@ -124,7 +127,7 @@ class OverlayCanvas(QWidget):
         self.update()
 
     def set_interactive(self, on: bool) -> None:
-        """Take the mouse (Ctrl held or line-up) or let it fall through to the game."""
+        """Take the mouse (over an aircraft, vectoring or line-up) or let it fall through to the game."""
         if on != self.interactive:
             self.interactive = on
             self.setCursor(Qt.CursorShape.CrossCursor if on else Qt.CursorShape.ArrowCursor)
@@ -322,6 +325,7 @@ class OverlayCanvas(QWidget):
     # --- mouse ------------------------------------------------------------------
 
     def mousePressEvent(self, e):  # noqa: N802
+        self._vector_press = None   # a new press: any double-click hold is over
         self._press = e.globalPosition()
         self._drag_now = e.globalPosition()
         self._press_button = "right" if e.button() == Qt.MouseButton.RightButton else "left"
@@ -341,7 +345,18 @@ class OverlayCanvas(QWidget):
             self.projection_changed.emit()
         self.update()
 
+    @property
+    def pressed(self) -> bool:
+        return self._press is not None or self._vector_press is not None
+
     def mouseReleaseEvent(self, e):  # noqa: N802
+        if self._vector_press is not None:
+            start, end = self._vector_press, e.globalPosition()
+            self._vector_press = None
+            moved = end - start
+            if abs(moved.x()) + abs(moved.y()) > DRAG_THRESHOLD_PX:
+                self.vector_released.emit(end.x(), end.y())
+            return
         if self._press is None:
             return
         start, end = self._press, e.globalPosition()
@@ -372,6 +387,7 @@ class OverlayCanvas(QWidget):
         self._single_at = None
         self._press = self._drag_now = None
         pos = e.globalPosition()
+        self._vector_press = pos
         self.double_clicked.emit(pos.x(), pos.y())
 
     def wheelEvent(self, e):  # noqa: N802
