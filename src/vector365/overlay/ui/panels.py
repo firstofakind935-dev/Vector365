@@ -87,6 +87,7 @@ class TopBar(QWidget):
     cancel_clicked = pyqtSignal()
     airport_chosen = pyqtSignal(str)
     quit_clicked = pyqtSignal()
+    update_clicked = pyqtSignal()
 
     def __init__(self, world: World, parent: QWidget | None = None):
         # Owned by the overlay canvas (parent), so Windows always keeps it above the overlay.
@@ -123,13 +124,17 @@ class TopBar(QWidget):
         self.lock_btn = QPushButton("Lock")
         self.lock_btn.setStyleSheet("background: #2f6b3d;")
         self.cancel_btn = QPushButton("Cancel")
+        self.update_btn = QPushButton("Update")
+        self.update_btn.setStyleSheet("background: #2f6b3d;")
+        self.update_btn.setVisible(False)
         quit_btn = QPushButton("✕")
         for w in (title, self.status, self.station, self.notice):
             row.addWidget(w)
         row.addSpacing(16)   # small fixed gap: the bar stays only as wide as its contents
         for w in (self.airport_box, self.start_box, self.centre_box, self.lock_btn, self.cancel_btn,
                   self.connect_btn, self.atc_btn, self.wallops_btn, self.sectors_btn, self.navaids_btn,
-                  self.screenshot_btn, self.lineup_btn, self.recentre_btn, self.start_view_btn, quit_btn):
+                  self.screenshot_btn, self.lineup_btn, self.recentre_btn, self.start_view_btn, self.update_btn,
+                  quit_btn):
             row.addWidget(w)
         self.connect_btn.clicked.connect(self.connect_clicked)
         self.atc_btn.clicked.connect(self.atc_clicked)
@@ -144,6 +149,7 @@ class TopBar(QWidget):
         self.cancel_btn.clicked.connect(self.cancel_clicked)
         self.airport_box.textActivated.connect(self.airport_chosen)
         quit_btn.clicked.connect(self.quit_clicked)
+        self.update_btn.clicked.connect(self.update_clicked)
         self.set_lineup_mode(None)
         self.set_supervisor(False)
         self._drag: QPoint | None = None
@@ -165,6 +171,15 @@ class TopBar(QWidget):
         self.start_view_btn.setToolTip(
             "Line up from your spot at start zoom. Use right after logging on in the game." if ready else
             "Line up once with 'Start zoom' and 'Centred on me' ticked to use this.")
+
+    def set_update(self, text: str | None, enabled: bool = True, tip: str = "") -> None:
+        """The update button: hidden with None, else shows `text`."""
+        self.update_btn.setVisible(text is not None)
+        if text is not None:
+            self.update_btn.setText(text)
+            self.update_btn.setEnabled(enabled)
+            self.update_btn.setToolTip(tip)
+        self.adjustSize()
 
     def set_supervisor(self, sup: bool) -> None:
         self.wallops_btn.setVisible(sup and not self.lock_btn.isVisible())

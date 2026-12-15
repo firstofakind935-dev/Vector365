@@ -1,8 +1,8 @@
 ; Inno Setup script for the vector365 overlay installer.
-; Build:  ISCC.exe /DAppVersion=1.0.0 /DSourceDir=<PyInstaller dist\vector365> /DOutDir=<folder> packaging\vector365.iss
+; Build:  ISCC.exe /DAppVersion=1.1.0 /DSourceDir=<PyInstaller dist\vector365> /DOutDir=<folder> packaging\vector365.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.1.0"
 #endif
 #ifndef SourceDir
   #error Pass /DSourceDir=<path to PyInstaller dist\vector365>
@@ -42,3 +42,5 @@ Name: "{autodesktop}\vector365"; Filename: "{app}\vector365.exe"; Tasks: desktop
 
 [Run]
 Filename: "{app}\vector365.exe"; Description: "Start vector365"; Flags: nowait postinstall skipifsilent
+; the built-in updater runs this installer with /SILENT: open the new version straight away
+Filename: "{app}\vector365.exe"; Flags: nowait skipifnotsilent

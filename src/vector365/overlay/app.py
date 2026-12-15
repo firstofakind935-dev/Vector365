@@ -12,10 +12,12 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 
 from PyQt6.QtCore import QObject, QPoint, Qt, QTimer, QUrl
 from PyQt6.QtGui import QCursor, QDesktopServices
-from PyQt6.QtWidgets import QApplication, QDialog, QInputDialog, QLabel, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (QApplication, QDialog, QInputDialog, QLabel, QMessageBox, QPushButton,
+                             QVBoxLayout, QWidget)
 
 from vector365.shared.stations import Kind, Pos, parse_callsign
 from vector365.shared.world import World
@@ -25,6 +27,7 @@ from .capture import CaptureWorker
 from .client import RelayClient
 from .handoff import HandoffWatcher
 from .login import LoginListener
+from . import updater
 from .mousewatch import MouseWatch
 from .menu import build_menu, handoff_prompt
 from .model import ClientState, plan_summary
@@ -169,6 +172,10 @@ class OverlayApp(QObject):
         tb.cancel_clicked.connect(self.cancel_lineup)
         tb.airport_chosen.connect(self.choose_airport)
         tb.quit_clicked.connect(self.quit)
+        tb.update_clicked.connect(self.on_update_clicked)
+        self.updates = updater.Updates()
+        self._update_shown = ""   # what the update button last showed
+        self._installing = False
         self.wallops.ack.connect(lambda wid: self.send({"type": "wallop.ack", "wallop_id": wid}))
         self.wallops.resolve.connect(lambda wid: self.send({"type": "wallop.resolve", "wallop_id": wid}))
 
@@ -177,6 +184,9 @@ class OverlayApp(QObject):
                        (500, self._slow_tick), (2000, self._follow_game)):
             t = QTimer(self, interval=ms, timeout=fn)
             self._timers.append(t)
+        if not os.environ.get("VECTOR365_NO_UPDATE_CHECK"):
+            self._timers.append(QTimer(self, interval=updater.CHECK_EVERY_S * 1000,
+                                       timeout=self.updates.start_check))
 
     # --- lifecycle ---------------------------------------------------------------
 
@@ -200,6 +210,8 @@ class OverlayApp(QObject):
         self._start_client()
         for t in self._timers:
             t.start()
+        if not os.environ.get("VECTOR365_NO_UPDATE_CHECK"):
+            QTimer.singleShot(3000, self.updates.start_check)
 
     def _follow_game(self) -> None:
         """Sit just above the game window (owned by it) so other apps opened on top of the
@@ -778,6 +790,62 @@ class OverlayApp(QObject):
             self.settings.wheel_factor = f
             self.settings.save()
         self._watch_handoffs()
+        self._update_tick()
+
+    # --- updates -------------------------------------------------------------------
+
+    def _update_tick(self) -> None:
+        up = self.updates
+        rel = up.release
+        if up.state == "available" and rel is not None:
+            shown = (f"Update to {rel.version}", True,
+                     "A new version is out. Click to update; the app closes and opens again.")
+        elif up.state == "downloading":
+            shown = (f"Updating… {int(up.progress * 100)}%", False, "Downloading the update")
+        elif up.state == "failed":
+            shown = ("Retry update", True, up.error)
+        else:
+            shown = None
+        key = repr(shown)
+        if key != self._update_shown:
+            if up.state == "available" and self._update_shown in ("", "None"):
+                self.notice(f"vector365 {rel.version} is out: click Update to {rel.version}.")
+            if up.state == "failed":
+                self.notice(f"Update failed: {up.error}")
+            self._update_shown = key
+            if shown:
+                self.topbar.set_update(*shown)
+            else:
+                self.topbar.set_update(None)
+        if up.state == "ready" and up.installer is not None and not self._installing:
+            self._installing = True
+            log.info("installing update %s", up.installer)
+            try:
+                updater.install(up.installer)
+            except OSError as e:
+                self._installing = False
+                up.state, up.error = "failed", f"couldn't start the installer: {e}"
+                return
+            self.quit()
+
+    def on_update_clicked(self) -> None:
+        rel = self.updates.release
+        if rel is None:
+            return
+        if not updater.can_self_update():
+            # running from source: nothing to replace, show the release instead
+            QDesktopServices.openUrl(QUrl(rel.page))
+            self.notice("Running from source: get the new version from the release page.")
+            return
+        box = QMessageBox(QMessageBox.Icon.Question, "vector365 update",
+                          f"Update to vector365 {rel.version}?\n\nIt downloads the update, closes, "
+                          "installs it and opens again by itself.",
+                          QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, self.canvas)
+        box.setStyleSheet(STYLE)
+        protect(box)
+        if box.exec() == QMessageBox.StandardButton.Yes:
+            self.updates.start_download()
+            self._update_tick()
 
     def _watch_handoffs(self) -> None:
         me = self.state.station

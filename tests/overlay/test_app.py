@@ -4,6 +4,7 @@ import os
 import time
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("VECTOR365_NO_UPDATE_CHECK", "1")   # no GitHub calls from tests
 
 import numpy as np  # noqa: E402
 import pytest  # noqa: E402
@@ -604,3 +605,39 @@ def test_tag_shows_plan_line_under_callsign(qapp, overlay):
                                 "departing": "IRFD", "arriving": "ITKO"}
     drawn = [t for t in app.build_scene().tags if t.label == "DAL68"]
     assert drawn and drawn[0].plan == "FL350 IRFD-ITKO"
+
+
+
+def test_update_button_shows_progress_and_installs(overlay, monkeypatch, tmp_path):
+    from vector365.overlay import updater
+    rel = updater.Release("9.0.0", "https://github.com/x/releases/tag/v9.0.0", "u", 3, None, "")
+    up = overlay.updates
+    up.release, up.state = rel, "available"
+    overlay._update_tick()
+    assert not overlay.topbar.update_btn.isHidden() and overlay.topbar.update_btn.text() == "Update to 9.0.0"
+    up.state, up.progress = "downloading", 0.42
+    overlay._update_tick()
+    assert overlay.topbar.update_btn.text() == "Updating… 42%" and not overlay.topbar.update_btn.isEnabled()
+    started, quit_called = [], []
+    monkeypatch.setattr(updater, "install", lambda path: started.append(path))
+    monkeypatch.setattr(overlay, "quit", lambda: quit_called.append(1))
+    up.state, up.installer = "ready", tmp_path / "setup.exe"
+    overlay._update_tick()
+    overlay._update_tick()                      # only once
+    assert started == [tmp_path / "setup.exe"] and quit_called == [1]
+
+
+def test_update_from_source_opens_release_page(overlay, monkeypatch):
+    from vector365.overlay import app as app_mod, updater
+    opened = []
+    monkeypatch.setattr(updater, "can_self_update", lambda: False)
+    monkeypatch.setattr(app_mod.QDesktopServices, "openUrl", lambda url: opened.append(url.toString()))
+    overlay.updates.release = updater.Release("9.0.0", "https://github.com/x/releases/tag/v9.0.0", "u", 3, None, "")
+    overlay.updates.state = "available"
+    overlay.on_update_clicked()
+    assert opened == ["https://github.com/x/releases/tag/v9.0.0"] and overlay.updates.state == "available"
+
+
+def test_no_update_button_without_a_release(overlay):
+    overlay._update_tick()
+    assert overlay.topbar.update_btn.isHidden()
