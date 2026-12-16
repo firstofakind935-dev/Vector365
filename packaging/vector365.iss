@@ -1,8 +1,8 @@
 ; Inno Setup script for the vector365 overlay installer.
-; Build:  ISCC.exe /DAppVersion=1.1.0 /DSourceDir=<PyInstaller dist\vector365> /DOutDir=<folder> packaging\vector365.iss
+; Build:  ISCC.exe /DAppVersion=1.2.0 /DSourceDir=<PyInstaller dist\vector365> /DOutDir=<folder> packaging\vector365.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 #ifndef SourceDir
   #error Pass /DSourceDir=<path to PyInstaller dist\vector365>

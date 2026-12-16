@@ -24,7 +24,7 @@ import math
 from dataclasses import dataclass, field
 
 from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QPainter, QPen, QPolygonF
+from PyQt6.QtGui import QColor, QFontMetricsF, QPainter, QPen, QPolygonF
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from vector365.shared.world import World
@@ -32,6 +32,8 @@ from vector365.shared.world import World
 from ..handoff import heading_distance
 from ..projection import Projection
 from ..vectoring import VectorAim, heading_end, heading_line_px
+from . import theme
+from .theme import halo_pen, halo_text
 
 DRAG_THRESHOLD_PX = 4
 # Windows only sends the mouse to pixels of a transparent window that have some alpha.
@@ -59,7 +61,7 @@ PLACED = QColor(90, 255, 140)
 NEXT_AIRPORT = QColor(255, 215, 90)
 VECTOR = QColor(255, 255, 255)
 VECTOR_ASSIGN = QColor(90, 255, 140)
-READOUT_BG = QColor(20, 20, 24, 200)
+READOUT_BG = theme.PANEL
 NAVAID = QColor(190, 190, 200, 170)       # waypoints and VORs: dim, under the traffic
 
 
@@ -144,9 +146,7 @@ class OverlayCanvas(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         s = self.scene
         proj = self._projection()
-        font = QFont("Segoe UI", 9)
-        font.setBold(True)
-        p.setFont(font)
+        p.setFont(theme.LABEL_FONT)
         p.translate(-self.x(), -self.y())   # draw in screen coordinates
 
         if self.interactive:
@@ -204,15 +204,17 @@ class OverlayCanvas(QWidget):
                 if fir not in self._fir_anchor:
                     continue
                 x, y = proj.to_screen(self._fir_anchor[fir])
-                p.setPen(SECTOR_STAFFED if staffed else SECTOR)
-                p.drawText(QPointF(x - 40, y), text)
+                w = p.fontMetrics().horizontalAdvance(text)
+                colour = QColor(SECTOR_STAFFED if staffed else SECTOR)
+                colour.setAlpha(235)
+                halo_text(p, QPointF(x - w / 2, y), text, colour, 2.5)
 
     def _paint_airports(self, p: QPainter, proj: Projection) -> None:
         for icao, a in self.world.airports.items():
             x, y = proj.to_screen((a.x, a.y))
             p.setPen(QPen(OUTLINE, 2))
             p.drawEllipse(QPointF(x, y), 4, 4)
-            p.drawText(QPointF(x + 6, y - 6), icao)
+            halo_text(p, QPointF(x + 7, y - 6), icao, OUTLINE)
             if icao == self.scene.next_airport:
                 p.setPen(QPen(NEXT_AIRPORT, 2))
                 p.drawEllipse(QPointF(x, y), 10, 10)
@@ -220,8 +222,7 @@ class OverlayCanvas(QWidget):
     def _paint_navaids(self, p: QPainter, proj: Projection) -> None:
         """Waypoints as small triangles, VORs as hexagons, each with its name (24SPY data)."""
         font = p.font()
-        small = QFont("Segoe UI", 7)
-        p.setFont(small)
+        p.setFont(theme.NAVAID_FONT)
         p.setPen(QPen(NAVAID, 1))
         p.setBrush(Qt.BrushStyle.NoBrush)
         x0, y0, w, h = proj.area
@@ -245,73 +246,101 @@ class OverlayCanvas(QWidget):
         for x, y, icao in self.scene.placed:
             p.drawLine(QPointF(x - 8, y), QPointF(x + 8, y))
             p.drawLine(QPointF(x, y - 8), QPointF(x, y + 8))
-            p.drawText(QPointF(x + 8, y + 16), icao)
+            halo_text(p, QPointF(x + 8, y + 18), icao, PLACED)
 
     def _paint_blips(self, p: QPainter) -> None:
-        p.setPen(QPen(BLIP_BOX, 1))
         p.setBrush(Qt.BrushStyle.NoBrush)
         for x, y in self.scene.blips:
-            p.drawRect(QRectF(x - 7, y - 7, 14, 14))
+            for pen in halo_pen(BLIP_BOX, 1):
+                p.setPen(pen)
+                p.drawRect(QRectF(x - 7, y - 7, 14, 14))
 
     def _paint_tags(self, p: QPainter, proj: Projection) -> None:
+        """Target box, a short leader, then the data block: callsign, filed plan, assigned heading."""
         s = self.scene
-        font = p.font()
-        small = QFont(font)
-        small.setBold(False)
+        under_box = QPen(theme.HALO, 3.5)
         for t in s.tags:
             colour = COLOURS.get(t.colour, COLOURS["other"])
             if (t.flash or t.walloped) and not s.flash_on:
                 continue
-            p.setPen(QPen(colour, 1.5))
+            soft = QColor(colour)
+            soft.setAlpha(215)
+            box = QRectF(t.x - 7, t.y - 7, 14, 14)
             p.setBrush(Qt.BrushStyle.NoBrush)
-            p.drawRect(QRectF(t.x - 8, t.y - 8, 16, 16))
-            if t.walloped:
-                p.setPen(QPen(QColor(255, 230, 0), 2))
-                p.drawEllipse(QPointF(t.x, t.y), 13, 13)
-            p.setPen(QPen(colour, 1))
-            p.drawLine(QPointF(t.x + 8, t.y - 8), QPointF(t.x + 16, t.y - 16))
-            p.drawText(QPointF(t.x + 18, t.y - 18), t.label)
-            line_y = t.y - 4
-            if t.plan:
-                p.setFont(small)
-                p.drawText(QPointF(t.x + 18, line_y), t.plan)
-                p.setFont(font)
-                line_y += 13
             if t.heading is not None:
-                p.drawText(QPointF(t.x + 18, line_y), f"H{t.heading:03d}")
-                p.setPen(QPen(colour, 1.5, Qt.PenStyle.DashLine))
-                length = heading_line_px(proj.nm_per_px)
-                p.drawLine(QPointF(t.x, t.y), QPointF(*heading_end(t.x, t.y, t.heading, length)))
+                under, over = halo_pen(colour, 1.5, Qt.PenStyle.DashLine)
+                end = QPointF(*heading_end(t.x, t.y, t.heading, heading_line_px(proj.nm_per_px)))
+                for pen in (under, over):
+                    p.setPen(pen)
+                    p.drawLine(QPointF(t.x, t.y), end)
+            for pen in (under_box, QPen(colour, 1.5)):
+                p.setPen(pen)
+                p.drawRect(box)
+            if t.walloped:
+                for pen in (QPen(theme.HALO, 4), QPen(QColor(theme.ALERT), 2)):
+                    p.setPen(pen)
+                    p.drawEllipse(QPointF(t.x, t.y), 13, 13)
+            for pen in halo_pen(colour, 1):
+                p.setPen(pen)
+                p.drawLine(QPointF(t.x + 7, t.y - 7), QPointF(t.x + 15, t.y - 15))
+            x = t.x + 18
+            p.setFont(theme.TAG_FONT)
+            halo_text(p, QPointF(x, t.y - 17), t.label, colour)
+            p.setFont(theme.TAG_SMALL)
+            line_y = t.y - 4
+            for text in filter(None, [t.plan, f"H{t.heading:03d}" if t.heading is not None else ""]):
+                halo_text(p, QPointF(x, line_y), text, soft)
+                line_y += 13
+        p.setFont(theme.LABEL_FONT)
+
+    def _readout(self, p: QPainter, at: QPointF, rows: list[tuple[str, object, QColor]], edge: QColor) -> None:
+        """A small console panel with a coloured edge. rows: (text, font, colour)."""
+        pad, gap = 10, 3
+        sizes = [QFontMetricsF(f) for _, f, _ in rows]
+        w = max(m.horizontalAdvance(t) for (t, _, _), m in zip(rows, sizes)) + 2 * pad + 3
+        h = sum(m.height() for m in sizes) + gap * (len(rows) - 1) + 2 * pad - 4
+        box = QRectF(at.x(), at.y(), w, h)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(READOUT_BG)
+        p.drawRoundedRect(box, 3, 3)
+        p.setBrush(edge)
+        p.drawRect(QRectF(box.x(), box.y(), 3, h))
+        y = box.y() + pad - 2
+        for (text, f, colour), m in zip(rows, sizes):
+            p.setFont(f)
+            p.setPen(colour)
+            p.drawText(QPointF(box.x() + pad + 3, y + m.ascent()), text)
+            y += m.height() + gap
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setFont(theme.LABEL_FONT)
 
     def _paint_vectoring(self, p: QPainter) -> None:
         v = self.scene.vector
         if v is None:
             return
         colour = VECTOR_ASSIGN if v.can_assign else VECTOR
-        p.setPen(QPen(colour, 2))
-        p.drawLine(QPointF(v.ox, v.oy), QPointF(v.cx, v.cy))
-        p.drawEllipse(QPointF(v.ox, v.oy), 4, 4)
-        lines = [f"{v.heading:03d}°   {v.distance:.1f} nm"]
+        for pen in halo_pen(colour, 2):
+            p.setPen(pen)
+            p.drawLine(QPointF(v.ox, v.oy), QPointF(v.cx, v.cy))
+            p.drawEllipse(QPointF(v.ox, v.oy), 4, 4)
+        rows = []
         if v.callsign:
-            lines.insert(0, v.callsign)
-        lines.append("click: assign   right-click: cancel" if v.can_assign else "click to finish")
-        box = QRectF(v.cx + 14, v.cy + 8, 200, 18 * len(lines) + 8)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(READOUT_BG)
-        p.drawRoundedRect(box, 5, 5)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        for i, line in enumerate(lines):
-            p.setPen(colour if i < len(lines) - 1 else QColor(200, 200, 200))
-            p.drawText(QPointF(box.x() + 8, box.y() + 20 + 18 * i), line)
+            rows.append((v.callsign, theme.TAG_FONT, colour))
+        rows.append((f"{v.heading:03d}°", theme.PANEL_BIG, colour))
+        rows.append((f"{v.distance:.1f} nm", theme.PANEL_FONT, QColor(theme.INK)))
+        rows.append(("Click to assign, right-click to cancel" if v.can_assign else "Click to finish",
+                     theme.TAG_SMALL, theme.MUTED))
+        self._readout(p, QPointF(v.cx + 16, v.cy + 10), rows, colour)
 
     def _paint_vector(self, p: QPainter, proj: Projection) -> None:
         if not (self._dragging and self.scene.mode == "normal" and self._press_button == "left"):
             return
         a, b = self._press, self._drag_now
-        p.setPen(QPen(QColor(255, 255, 255), 1.5))
-        p.drawLine(a, b)
+        for pen in halo_pen(VECTOR, 1.5):
+            p.setPen(pen)
+            p.drawLine(a, b)
         hdg, dist = heading_distance(proj.to_grid((a.x(), a.y())), proj.to_grid((b.x(), b.y())))
-        p.drawText(QPointF(b.x() + 10, b.y() + 4), f"{hdg}°  {dist:.1f} nm")
+        halo_text(p, QPointF(b.x() + 10, b.y() + 4), f"{hdg}°  {dist:.1f} nm", VECTOR)
 
     def _paint_area_frame(self, p: QPainter, proj: Projection | None) -> None:
         if proj is None:
@@ -325,12 +354,18 @@ class OverlayCanvas(QWidget):
             x, y, w, _ = proj.area
         else:
             x, y, w = self.x(), self.y() + 60, self.width()
-        rect = QRectF(x + w / 2 - 260, y + 20, 520, 34)
+        p.setFont(theme.PANEL_FONT)
+        m = QFontMetricsF(theme.PANEL_FONT)
+        bw = min(m.horizontalAdvance(text) + 40, max(w - 20, 120))
+        rect = QRectF(x + w / 2 - bw / 2, y + 20, bw, m.height() + 16)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(20, 20, 24, 210))
-        p.drawRoundedRect(rect, 6, 6)
-        p.setPen(QColor(255, 255, 255))
-        p.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
+        p.setBrush(theme.PANEL)
+        p.drawRoundedRect(rect, 3, 3)
+        p.setBrush(theme.PANEL_EDGE)
+        p.drawRect(QRectF(rect.x(), rect.y(), 3, rect.height()))
+        p.setPen(QColor(theme.INK))
+        p.drawText(rect.adjusted(8, 0, -6, 0), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, text)
+        p.setFont(theme.LABEL_FONT)
 
     # --- mouse ------------------------------------------------------------------
 

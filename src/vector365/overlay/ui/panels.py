@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFormLayout,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -33,17 +34,7 @@ from vector365.shared.world import World
 from ..menu import MenuItem
 from ..model import FILTERS, ClientState
 
-STYLE = """
-QWidget { background: #1e1f22; color: #e8e8e8; font-family: 'Segoe UI'; font-size: 9pt; }
-QPushButton { background: #2b2d31; border: 1px solid #3a3c42; padding: 3px 9px; border-radius: 3px; }
-QPushButton:hover { background: #35373c; }
-QPushButton:checked { background: #3d5a80; }
-QLineEdit, QComboBox { background: #2b2d31; border: 1px solid #3a3c42; padding: 3px; }
-QTableWidget { gridline-color: #2b2d31; }
-QHeaderView::section { background: #2b2d31; border: none; padding: 3px; }
-QMenu { background: #1e1f22; border: 1px solid #3a3c42; }
-QMenu::item:selected { background: #3d5a80; }
-"""
+from .theme import LIVE, STRIP, STYLE, repolish  # noqa: F401  (STYLE is used by app.py too)
 
 
 def station_options(world: World) -> list[str]:
@@ -72,6 +63,26 @@ def default_frequency(world: World, callsign: str) -> str:
     return world.frequency(cs.raw) or ""
 
 
+class _Strip(QLabel):
+    """Your station, shown like a flight strip. Hidden while there is none."""
+
+    def __init__(self):
+        super().__init__("")
+        self.setObjectName("strip")
+        self.setVisible(False)
+
+    def setText(self, text: str) -> None:  # noqa: N802 (Qt API)
+        super().setText(text)
+        self.setVisible(bool(text))
+
+
+def _divider() -> QFrame:
+    rule = QFrame()
+    rule.setObjectName("divider")
+    rule.setFixedSize(1, 18)
+    return rule
+
+
 class TopBar(QWidget):
     """Slim always-clickable bar: status, station, notices and buttons."""
     connect_clicked = pyqtSignal()
@@ -92,16 +103,19 @@ class TopBar(QWidget):
     def __init__(self, world: World, parent: QWidget | None = None):
         # Owned by the overlay canvas (parent), so Windows always keeps it above the overlay.
         super().__init__(parent, Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool)
+        self.setObjectName("topbar")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setStyleSheet(STYLE)
         row = QHBoxLayout(self)
-        row.setContentsMargins(6, 3, 6, 3)
+        row.setContentsMargins(8, 4, 6, 4)
+        row.setSpacing(2)
         title = QLabel("vector365")
-        title.setStyleSheet("font-weight: bold; color: #7fc8ff;")
+        title.setObjectName("brand")
         self.status = QLabel("Offline")
-        self.station = QLabel("")
-        self.station.setStyleSheet("font-weight: bold;")
+        self.status.setObjectName("status")
+        self.station = _Strip()
         self.notice = QLabel("")
-        self.notice.setStyleSheet("color: #ffd27f;")
+        self.notice.setObjectName("notice")
         self.connect_btn = QPushButton("Connect")
         self.atc_btn = QPushButton("ATC")
         self.wallops_btn = QPushButton("Wallops")
@@ -122,20 +136,35 @@ class TopBar(QWidget):
         self.airport_box = QComboBox()
         self.airport_box.addItems(sorted(world.airports))
         self.lock_btn = QPushButton("Lock")
-        self.lock_btn.setStyleSheet("background: #2f6b3d;")
+        self.lock_btn.setProperty("role", "go")
         self.cancel_btn = QPushButton("Cancel")
         self.update_btn = QPushButton("Update")
-        self.update_btn.setStyleSheet("background: #2f6b3d;")
+        self.update_btn.setProperty("role", "go")
         self.update_btn.setVisible(False)
         quit_btn = QPushButton("✕")
-        for w in (title, self.status, self.station, self.notice):
+        quit_btn.setObjectName("quit")
+        quit_btn.setToolTip("Quit vector365")
+        for w in (title, self.status):
             row.addWidget(w)
+        row.addSpacing(8)
+        row.addWidget(self.station)
+        row.addSpacing(8)
+        row.addWidget(self.notice)
         row.addSpacing(16)   # small fixed gap: the bar stays only as wide as its contents
-        for w in (self.airport_box, self.start_box, self.centre_box, self.lock_btn, self.cancel_btn,
-                  self.connect_btn, self.atc_btn, self.wallops_btn, self.sectors_btn, self.navaids_btn,
-                  self.screenshot_btn, self.lineup_btn, self.recentre_btn, self.start_view_btn, self.update_btn,
-                  quit_btn):
-            row.addWidget(w)
+        # groups, split by thin rules: line-up controls | station | map layers | view | update, quit
+        groups = [(self.airport_box, self.start_box, self.centre_box, self.lock_btn, self.cancel_btn),
+                  (self.connect_btn, self.atc_btn, self.wallops_btn),
+                  (self.sectors_btn, self.navaids_btn, self.screenshot_btn),
+                  (self.lineup_btn, self.recentre_btn, self.start_view_btn),
+                  (self.update_btn, quit_btn)]
+        self._dividers: list[tuple[QFrame, tuple]] = []
+        for i, group in enumerate(groups):
+            if i > 1:   # the line-up controls replace the station group, so no rule between them
+                rule = _divider()
+                row.addWidget(rule)
+                self._dividers.append((rule, group))
+            for w in group:
+                row.addWidget(w)
         self.connect_btn.clicked.connect(self.connect_clicked)
         self.atc_btn.clicked.connect(self.atc_clicked)
         self.wallops_btn.clicked.connect(self.wallops_clicked)
@@ -154,6 +183,13 @@ class TopBar(QWidget):
         self.set_supervisor(False)
         self._drag: QPoint | None = None
 
+    def set_status(self, state: str, text: str) -> None:
+        """Relay status: green when online, buff while connecting or reconnecting."""
+        self.status.setText(text)
+        self.status.setProperty("state", {"online": "online", "connecting": "warn", "offline": "warn",
+                                          "auth_failed": "warn"}.get(state, ""))
+        repolish(self.status)
+
     def set_lineup_mode(self, mode: str | None) -> None:
         aligning = mode == "align"
         self.lock_btn.setVisible(aligning)
@@ -164,10 +200,17 @@ class TopBar(QWidget):
         for w in (self.connect_btn, self.atc_btn, self.lineup_btn, self.recentre_btn, self.sectors_btn,
                   self.navaids_btn, self.start_view_btn):
             w.setVisible(mode is None)
+        self._sync_dividers()
+
+    def _sync_dividers(self) -> None:
+        # a rule only shows when the group after it has something visible
+        for rule, group in self._dividers:
+            rule.setVisible(any(not w.isHidden() for w in group))
 
     def set_home_ready(self, ready: bool) -> None:
         # stays clickable: when it isn't ready, clicking says what's missing
-        self.start_view_btn.setStyleSheet("" if ready else "color: #888;")
+        self.start_view_btn.setProperty("role", "" if ready else "quiet")
+        repolish(self.start_view_btn)
         self.start_view_btn.setToolTip(
             "Line up from your spot at start zoom. Use right after logging on in the game." if ready else
             "Line up once with 'Start zoom' and 'Centred on me' ticked to use this.")
@@ -179,14 +222,16 @@ class TopBar(QWidget):
             self.update_btn.setText(text)
             self.update_btn.setEnabled(enabled)
             self.update_btn.setToolTip(tip)
+        self._sync_dividers()
         self.adjustSize()
 
     def set_supervisor(self, sup: bool) -> None:
         self.wallops_btn.setVisible(sup and not self.lock_btn.isVisible())
 
     def set_wallop_count(self, n: int, unseen: int) -> None:
-        self.wallops_btn.setText(f"Wallops ({n})" + (" ●" if unseen else ""))
-        self.wallops_btn.setStyleSheet("background: #7a2e2e;" if unseen else "")
+        self.wallops_btn.setText(f"Wallops {n}" if n else "Wallops")
+        self.wallops_btn.setProperty("role", "alert" if unseen else "")
+        repolish(self.wallops_btn)
 
     # drag the bar around by its empty space
     def mousePressEvent(self, e):  # noqa: N802
@@ -272,6 +317,8 @@ class AtcListWindow(QWidget):
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setAlternatingRowColors(True)
+        self.table.setShowGrid(False)
         col.addWidget(self.filter)
         col.addWidget(self.table)
         self.filter.currentTextChanged.connect(lambda _: self.refresh())
@@ -284,9 +331,9 @@ class AtcListWindow(QWidget):
             for j, text in enumerate((r.callsign, r.frequency, name)):
                 item = QTableWidgetItem(text)
                 if r.sup:
-                    item.setForeground(QColor(255, 200, 80))
+                    item.setForeground(QColor(STRIP))
                 if r.mine:
-                    item.setBackground(QColor(61, 90, 128))
+                    item.setForeground(QColor(LIVE))
                     f = QFont()
                     f.setBold(True)
                     item.setFont(f)
@@ -312,6 +359,8 @@ class WallopWindow(QWidget):
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setAlternatingRowColors(True)
+        self.table.setShowGrid(False)
         buttons = QHBoxLayout()
         ack_btn, resolve_btn = QPushButton("Acknowledge"), QPushButton("Resolve")
         buttons.addStretch(1)
@@ -362,11 +411,21 @@ class FlightPlanDialog(QDialog):
         self.setWindowTitle(f"Flight plan — {callsign}")
         self.setStyleSheet(STYLE)
         form = QFormLayout(self)
+        form.setHorizontalSpacing(14)
+        form.setVerticalSpacing(6)
+        head = _Strip()
+        head.setObjectName("planstrip")   # aircraft callsigns have digits: the clearer face
+        head.setText(callsign)
+        form.addRow(head)
         for label, value in plan_text(plan, callsign):
+            if label == "Callsign":
+                continue   # already on the strip
+            name = QLabel(label)
+            name.setObjectName("fieldname")
             v = QLabel(value)
             v.setWordWrap(True)
             v.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            form.addRow(label, v)
+            form.addRow(name, v)
         close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         close.rejected.connect(self.reject)
         form.addRow(close)

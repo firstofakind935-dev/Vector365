@@ -282,7 +282,7 @@ class OverlayApp(QObject):
         self.relay_status = status
         text = {"connecting": "Connecting…", "online": "Online", "offline": "Disconnected, reconnecting…",
                 "auth_failed": "Login expired", "stopped": "Offline"}.get(status, status)
-        self.topbar.status.setText(text)
+        self.topbar.set_status(status, text)
         if status == "auth_failed":
             self.settings.token = ""
             self.settings.save()
